@@ -7,14 +7,15 @@ MARKDOWNLINT := docker run --rm -v "$(CURDIR):/w" -w /w \
 
 .DEFAULT_GOAL := help
 .PHONY: help check lint test format build release app-check app-format integration-check integration-format \
-	lint-app test-app check-release lint-integration test-integration lint-markdown lint-typos lint-shell
+	lint-app test-app check-release lint-integration test-integration lint-markdown lint-typos lint-shell \
+	lint-workflows
 
 help: ## Show this help
 	@grep -E '^[a-z][a-z -]*:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
 
 check: lint test build ## Run everything CI runs locally
 
-lint: lint-app lint-integration lint-markdown lint-typos lint-shell ## Every linter: ktlint and Compose rules, ruff, markdownlint, typos, shellcheck
+lint: lint-app lint-integration lint-markdown lint-typos lint-shell lint-workflows ## Every linter: ktlint and Compose rules, ruff, markdownlint, typos, shellcheck and actionlint
 
 test: test-app test-integration ## Every test: the app's and the integration's, with coverage
 
@@ -81,3 +82,6 @@ lint-typos: ## Look for typos in every file
 
 lint-shell: ## shellcheck every shell script, found by its shebang
 	git grep -lzIE '^#!.*/(env )?(sh|bash|dash|ksh)( |$$)' | xargs -0r $(UV_RUN) shellcheck
+
+lint-workflows: ## Lint the GitHub Actions workflows with actionlint
+	actionlint

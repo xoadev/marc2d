@@ -1,0 +1,3 @@
+# acaixa's labels: the runner's own and the classes of .acaixa/runners.toml.
+self-hosted-runner:
+  labels: [acaixa, light, android, python]
