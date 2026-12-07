@@ -4,21 +4,17 @@ PY_PATHS := custom_components tests
 # v0.24.0, the markdownlint-cli2 the CI action used. Dependabot does not read Makefiles: bump it by hand.
 MARKDOWNLINT := docker run --rm -v "$(CURDIR):/w" -w /w \
 	davidanson/markdownlint-cli2:v0.24.0@sha256:70ead7c0352d22d04bbe612cd96b54ec591538d8f4626cafe391bb2ecf3639ca
-# The shared head of AGENTS.md, above its <!-- xoadev:end --> line, comes from AGENTS_URL.
-AGENTS_URL := https://xoa.dev/_dev/OSS_AGENTS.md
-AGENTS_SCRIPT := https://xoa.dev/_dev/agents.sh
 
 .DEFAULT_GOAL := help
 .PHONY: help check lint test format build release app-check app-format integration-check integration-format \
-	lint-app test-app check-release lint-integration test-integration lint-markdown lint-typos lint-shell \
-	agents-sync agents-check
+	lint-app test-app check-release lint-integration test-integration lint-markdown lint-typos lint-shell
 
 help: ## Show this help
 	@grep -E '^[a-z][a-z -]*:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
 
 check: lint test build ## Run everything CI runs locally
 
-lint: lint-app lint-integration lint-markdown lint-typos lint-shell agents-check ## Every linter: ktlint and Compose rules, ruff, markdownlint, typos, shellcheck and the shared AGENTS.md head
+lint: lint-app lint-integration lint-markdown lint-typos lint-shell ## Every linter: ktlint and Compose rules, ruff, markdownlint, typos, shellcheck
 
 test: test-app test-integration ## Every test: the app's and the integration's, with coverage
 
@@ -85,7 +81,3 @@ lint-typos: ## Look for typos in every file
 
 lint-shell: ## shellcheck every shell script, found by its shebang
 	git grep -lzIE '^#!.*/(env )?(sh|bash|dash|ksh)( |$$)' | xargs -0r $(UV_RUN) shellcheck
-
-agents-sync agents-check: ## Sync (agents-sync) or check (agents-check) the shared head of AGENTS.md; agents-check warns when offline
-	@if s=$$(curl -fsS --max-time 20 '$(AGENTS_SCRIPT)'); then sh -c "$$s" agents $(@:agents-%=%) '$(AGENTS_URL)'; \
-	else echo "warning: $(AGENTS_SCRIPT) unreachable, $@ not run" >&2; [ $@ = agents-check ]; fi

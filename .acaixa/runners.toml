@@ -6,7 +6,7 @@
 # The Python uv.lock pins, never one uv downloads: a missing one fails instead.
 env = { ANDROID_HOME = "{tree:android-sdk}", UV_PYTHON_DOWNLOADS = "never" }
 
-# The workflows' lint: actionlint, and curl for the shared head of AGENTS.md.
+# The workflows' lint: actionlint.
 [classes.light]
 image = "localhost/xoadev-runner"
 tools = ["actionlint@1.7.12"]
@@ -47,9 +47,8 @@ engine = true
 
 # What the jobs reach directly: GitHub, its actions and their downloads; the Kotlin toolchain
 # (Amper) and its JRE, Gradle, Google's, Maven Central's and Linphone's Maven repositories; PyPI;
-# the images of hassfest and HACS (ghcr.io) and markdownlint-cli2 (Docker Hub); xoa.dev for
-# AGENTS.md's shared head. Anything else goes to the central gateway, which refuses what is no
-# destination of a credential.
+# the images of hassfest and HACS (ghcr.io) and markdownlint-cli2 (Docker Hub). Anything else
+# goes to the central gateway, which refuses what is no destination of a credential.
 [network]
 allow = [
   "github.com",
@@ -81,7 +80,6 @@ allow = [
   "registry-1.docker.io",
   "auth.docker.io",
   "production.cloudflare.docker.com",
-  "xoa.dev",
 ]
 
 # The SDK each job gets: a writable root of links to the tree, where Amper makes its locks, with
