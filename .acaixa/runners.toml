@@ -15,9 +15,11 @@ cpus = 1
 
 # The APK: ktlint, tests, the debug build and the release R8 checks. The JDK the toolchain builds
 # with, at the catalog's version, and the SDK's packages Amper asks for, assembled into the tree
-# android-sdk. Those stay pinned: the tree's files below carry each package's package.xml at its
-# version, and would not match another one, until the catalog brings them itself. The toolchain's
-# and Gradle's caches kept from one job to the next in the runner's home; the work on disk.
+# android-sdk. Those stay pinned: [trees.android-sdk.files] below carries each package's package.xml
+# at its version, and would not match another one. Once the catalog's android-* tools bring those
+# files themselves (xoadev/acaixa#69), that block goes and the packages take the catalog's version.
+# The toolchain's and Gradle's caches kept from one job to the next in the runner's home; the work
+# on disk.
 [classes.android]
 image = "localhost/xoadev-runner"
 tools = [
