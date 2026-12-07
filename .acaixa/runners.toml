@@ -52,8 +52,8 @@ engine = true
 # What the jobs reach directly: GitHub, its actions and their downloads; the Kotlin toolchain
 # (Amper) and its JRE, Gradle, Google's, Maven Central's and Linphone's Maven repositories; PyPI;
 # the images of hassfest and HACS (ghcr.io) and markdownlint-cli2 (Docker Hub, whose layers come
-# from both its CDNs); the repository's files HACS downloads (raw.githubusercontent.com). Anything
-# else goes to the central gateway, which refuses what is no destination of a credential.
+# from both its CDNs). Anything else goes to the central gateway, which refuses what is no
+# destination of a credential.
 [network]
 allow = [
   "github.com",
@@ -65,7 +65,6 @@ allow = [
   "github-releases.githubusercontent.com",
   "github-registry-files.githubusercontent.com",
   "release-assets.githubusercontent.com",
-  "raw.githubusercontent.com",
   "pkg-containers.githubusercontent.com",
   "*.blob.core.windows.net",
   "packages.jetbrains.team",
