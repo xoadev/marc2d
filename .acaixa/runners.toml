@@ -36,7 +36,7 @@ work = "/srv/job/work"
 # in the home; a Docker of the job's own for hassfest, HACS' action and markdownlint-cli2.
 [classes.python]
 image = "localhost/xoadev-runner"
-tools = ["uv@0.13.7", "python-3.14@3.14.10", "docker@29.10.0"]
+tools = ["uv@0.13.10", "python-3.14@3.14.10", "docker@29.10.0"]
 memory = "4g"
 cpus = 2
 max = 1
