@@ -51,14 +51,15 @@ jobs:
         run: make test-integration
       - name: hassfest
         run: make hassfest
-      # HACS checks the repository through GitHub's API, at this commit. Named here, because on acaixa's runners its
-      # container cannot read the event's file, and without it HACS would check main.
+
+  # On GitHub's runners: HACS' action calls GitHub's API with aiohttp, which ignores the proxy, and acaixa's jobs have no
+  # other way out. It reads no file of the job's: it checks the repository through the API.
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
       - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main, 2026-06-08
-        env:
-          REPOSITORY_REF: ${{ github.event.pull_request.head.sha || github.sha }}
         with:
           category: integration
-          repository: ${{ github.repository }}
 
   lint-workflows:
     if: ${{ !github.event.pull_request.head.repo.fork }}
