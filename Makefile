@@ -1,14 +1,23 @@
 # The Python tools, pinned in uv.lock: --frozen fails instead of changing it.
 UV_RUN := uv run --frozen
 PY_PATHS := custom_components tests
-# v0.24.0, the markdownlint-cli2 the CI action used. Dependabot does not read Makefiles: bump it by hand.
-MARKDOWNLINT := docker run --rm -v "$(CURDIR):/w" -w /w \
-	davidanson/markdownlint-cli2:v0.24.0@sha256:70ead7c0352d22d04bbe612cd96b54ec591538d8f4626cafe391bb2ecf3639ca
+# Dependabot does not read Makefiles: bump these by hand. v0.24.0, the markdownlint-cli2 the CI action used, and the
+# hassfest Home Assistant's action ran on 2026-12-07.
+MARKDOWNLINT_IMAGE := davidanson/markdownlint-cli2:v0.24.0@sha256:70ead7c0352d22d04bbe612cd96b54ec591538d8f4626cafe391bb2ecf3639ca
+HASSFEST_IMAGE := ghcr.io/home-assistant/hassfest@sha256:d39db55bc81232a76e262bfbbcd5779f9f5d96b8f9414b17f073cbc5f970ee07
+# On acaixa's runners the job's Docker is a container apart, which sees none of the job's folders: a mounted folder
+# would be an empty one, and its check would pass. So a container gets the repository's files copied in at $(1);
+# $(2) are docker create's arguments. The proxy goes in too: it is the job's only way out there.
+in_container = id=$$(docker create -e HTTP_PROXY -e HTTPS_PROXY -e NO_PROXY $(2)) && \
+	trap 'docker container rm --force "$$id" >/dev/null' EXIT && \
+	git ls-files -z --cached --others --exclude-standard | \
+		tar -c --null -T - --ignore-failed-read --transform 's,^,$(patsubst /%,%,$(1))/,' | docker cp - "$$id:/" && \
+	docker start --attach "$$id"
 
 .DEFAULT_GOAL := help
 .PHONY: help check lint test format build release app-check app-format integration-check integration-format \
 	lint-app test-app check-release lint-integration test-integration lint-markdown lint-typos lint-shell \
-	lint-workflows
+	lint-workflows hassfest
 
 help: ## Show this help
 	@grep -E '^[a-z][a-z -]*:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
@@ -75,7 +84,7 @@ integration-format: ## Integration: fix the formatting and what can be fixed by 
 	$(UV_RUN) ruff check --fix $(PY_PATHS)
 
 lint-markdown: ## Lint the Markdown files (needs Docker)
-	$(MARKDOWNLINT) "**/*.md"
+	@$(call in_container,/w,--workdir /w $(MARKDOWNLINT_IMAGE) "**/*.md")
 
 lint-typos: ## Look for typos in every file
 	$(UV_RUN) typos
@@ -85,3 +94,6 @@ lint-shell: ## shellcheck every shell script, found by its shebang
 
 lint-workflows: ## Lint the GitHub Actions workflows with actionlint
 	actionlint
+
+hassfest: ## Integration: Home Assistant's own checks of its manifest and files (needs Docker)
+	@$(call in_container,/github/workspace,$(HASSFEST_IMAGE))
