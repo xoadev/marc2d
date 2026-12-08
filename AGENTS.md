@@ -28,7 +28,7 @@ Spec, change, checks, commit, PR. Nothing is finished until the checks of what y
 them all. Everything reaches `main` through a PR, from its own branch.
 
 ```sh
-make lint        # ktlint and Compose rules, ruff, markdownlint, typos, shellcheck
+make lint        # ktlint and Compose rules, ruff, markdownlint, typos, shellcheck, actionlint
 make test        # the app's tests and the integration's, with coverage
 make check       # lint, test and the APK: what CI runs
 make format      # fixes the formatting of all the code
