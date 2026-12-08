@@ -9,14 +9,15 @@ on:
   pull_request:
     branches: [main]
 
-# Every job runs on acaixa's runners, in the class .acaixa/runners.toml gives it, with the catalog's tools. A fork's pull
-# request runs anyone's code: it takes GitHub's runners instead, with no lint, as acaixa's dispatcher refuses it anyway.
+# Every job runs on acaixa's runners, in the runner type its runs-on names, with the tools .acaixa/runners.toml gives it.
+# A fork's pull request runs anyone's code: it takes GitHub's runners instead, with no lint, as acaixa's dispatcher
+# refuses it anyway.
 jobs:
   check:
     runs-on:
       ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["acaixa", "android"]') }}
     timeout-minutes: 45
-    # The class has 6g: the Kotlin CLI, Gradle and the Kotlin daemon kept within it, as foco's build does.
+    # The android type has 6g: the Kotlin CLI, Gradle and the Kotlin daemon kept within it, as foco's build does.
     env:
       KOTLIN_CLI_JAVA_OPTIONS: -Xmx2g
       GRADLE_OPTS: >-
@@ -36,10 +37,10 @@ jobs:
 
   integration:
     runs-on:
-      ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["acaixa", "python"]') }}
+      ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["acaixa", "docker"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # acaixa's class brings uv from the catalog; GitHub's runner, for a fork, has none.
+      # acaixa's runner brings uv from the catalog; GitHub's runner, for a fork, has none.
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         if: ${{ github.event.pull_request.head.repo.fork }}
         with:
@@ -71,7 +72,7 @@ jobs:
 
   lint-files:
     if: ${{ !github.event.pull_request.head.repo.fork }}
-    runs-on: [acaixa, python]
+    runs-on: [acaixa, docker]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: markdownlint, typos and shellcheck

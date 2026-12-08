@@ -1,24 +1,24 @@
 # What marc2d's jobs on acaixa's runners ask for: a runner made for each job, on a machine of the
 # pool, and destroyed after it. What each field says: https://github.com/xoadev/acaixa/blob/main/docs/dispatch.md
-# The dispatcher reads this file from main: a class must be here before a workflow's runs-on names it.
+# A job's runs-on is acaixa and one of the runner types the catalog defines for every repository
+# (light, android, docker), which give its memory, CPUs, image and disks; this file says what is
+# marc2d's own. The dispatcher reads it from main, and again every 5 minutes.
 # marc2d is public: a fork's pull request never runs here (forks = false, acaixa's default).
 
 # The Python uv.lock pins, never one uv downloads: a missing one fails instead.
 env = { ANDROID_HOME = "{tree:android-sdk}", UV_PYTHON_DOWNLOADS = "never" }
+# The runner's home, kept from one job to the next: Kotlin's toolchain and Gradle's caches, and uv's.
+keep = ["/srv/job/home"]
+# One job at a time of those that keep a cache, so that two never write into the same home at once.
+max = { android = 1, docker = 1 }
 
 # The workflows' lint: actionlint.
-[classes.light]
-image = "localhost/xoadev-runner"
+[labels.light]
 tools = ["actionlint"]
-memory = "1g"
-cpus = 1
 
 # The APK: ktlint, tests, the debug build and the release R8 checks. The JDK the toolchain builds
-# with and the SDK's packages Amper asks for, assembled into the tree android-sdk, all at the
-# catalog's version. The toolchain's and Gradle's caches kept from one job to the next in the
-# runner's home; the work on disk.
-[classes.android]
-image = "localhost/xoadev-runner"
+# with and the SDK's packages Amper asks for, assembled into the tree android-sdk.
+[labels.android]
 tools = [
   "jdk-25",
   "android-platform-37",
@@ -26,42 +26,15 @@ tools = [
   "android-cmdline-tools",
   "android-platform-tools",
 ]
-memory = "6g"
-cpus = 2
-max = 1
-keep = ["/srv/job/home"]
-disk = ["/srv/job/work"]
-work = "/srv/job/work"
 
-# The Home Assistant integration and the files' lint: uv and the Python of uv.lock, uv's cache kept
-# in the home; a Docker of the job's own for hassfest, HACS' action and markdownlint-cli2.
-[classes.python]
-image = "localhost/xoadev-runner"
+# The Home Assistant integration and the files' lint: uv and the Python of uv.lock; the job's own
+# Docker for hassfest and markdownlint-cli2.
+[labels.docker]
 tools = ["uv", "python-3.14", "docker"]
-memory = "4g"
-cpus = 2
-max = 1
-keep = ["/srv/job/home"]
-disk = ["/srv/job/work"]
-work = "/srv/job/work"
-engine = true
-
-# python under the name of acaixa's runner type docker, so that the workflows have a runner while
-# they move to the types, which replace this file's classes.
-[classes.docker]
-image = "localhost/xoadev-runner"
-tools = ["uv", "python-3.14", "docker"]
-memory = "4g"
-cpus = 2
-max = 1
-keep = ["/srv/job/home"]
-disk = ["/srv/job/work"]
-work = "/srv/job/work"
-engine = true
 
 # What the jobs reach directly: GitHub, its actions and their downloads; the Kotlin toolchain
 # (Amper) and its JRE, Gradle, Google's, Maven Central's and Linphone's Maven repositories; PyPI;
-# the images of hassfest and HACS (ghcr.io) and markdownlint-cli2 (Docker Hub, whose layers come
+# hassfest's image (ghcr.io) and markdownlint-cli2 (Docker Hub, whose layers come
 # from both its CDNs). Anything else goes to the central gateway, which refuses what is no
 # destination of a credential.
 [network]
