@@ -46,6 +46,19 @@ disk = ["/srv/job/work"]
 work = "/srv/job/work"
 engine = true
 
+# python under the name of acaixa's runner type docker, so that the workflows have a runner while
+# they move to the types, which replace this file's classes.
+[classes.docker]
+image = "localhost/xoadev-runner"
+tools = ["uv", "python-3.14", "docker"]
+memory = "4g"
+cpus = 2
+max = 1
+keep = ["/srv/job/home"]
+disk = ["/srv/job/work"]
+work = "/srv/job/work"
+engine = true
+
 # What the jobs reach directly: GitHub, its actions and their downloads; the Kotlin toolchain
 # (Amper) and its JRE, Gradle, Google's, Maven Central's and Linphone's Maven repositories; PyPI;
 # the images of hassfest and HACS (ghcr.io) and markdownlint-cli2 (Docker Hub, whose layers come
