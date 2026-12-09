@@ -35,18 +35,14 @@ jobs:
       - name: Release build keeps what native code needs
         run: make check-release
 
+  # Not for a fork's pull request: uv, Python and ruff come from acaixa's catalog, and GitHub's runner has none of them.
+  # Its integration runs once merged, on main.
   integration:
-    runs-on:
-      ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["acaixa", "3g-2cpu-docker"]') }}
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    runs-on: [acaixa, 3g-2cpu-docker]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # acaixa's runner brings uv from the catalog; GitHub's runner, for a fork, has none.
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        if: ${{ github.event.pull_request.head.repo.fork }}
-        with:
-          version: "0.13.10"
       - name: Format and lint
-        if: ${{ !github.event.pull_request.head.repo.fork }}
         run: make lint-integration
       - name: Tests
         run: make test-integration

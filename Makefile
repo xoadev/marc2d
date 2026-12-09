@@ -1,4 +1,4 @@
-# The Python tools, pinned in uv.lock: --frozen fails instead of changing it.
+# The tests' Python packages, pinned in uv.lock: --frozen fails instead of changing it.
 UV_RUN := uv run --frozen
 PY_PATHS := custom_components tests
 # Dependabot does not read Makefiles: bump these by hand. v0.24.0, the markdownlint-cli2 the CI action used, and the
@@ -73,24 +73,24 @@ app-format: ## App: fix the formatting
 integration-check: lint-integration test-integration ## Integration: format, lint and tests with coverage
 
 lint-integration: ## Integration: format and lint
-	$(UV_RUN) ruff format --check $(PY_PATHS)
-	$(UV_RUN) ruff check $(PY_PATHS)
+	ruff format --check $(PY_PATHS)
+	ruff check $(PY_PATHS)
 
 test-integration: ## Integration: tests, failing below 90% coverage
 	$(UV_RUN) pytest
 
 integration-format: ## Integration: fix the formatting and what can be fixed by itself
-	$(UV_RUN) ruff format $(PY_PATHS)
-	$(UV_RUN) ruff check --fix $(PY_PATHS)
+	ruff format $(PY_PATHS)
+	ruff check --fix $(PY_PATHS)
 
 lint-markdown: ## Lint the Markdown files (needs Docker)
 	@$(call in_container,/w,--workdir /w $(MARKDOWNLINT_IMAGE) "**/*.md")
 
 lint-typos: ## Look for typos in every file
-	$(UV_RUN) typos
+	typos
 
 lint-shell: ## shellcheck every shell script, found by its shebang
-	git grep -lzIE '^#!.*/(env )?(sh|bash|dash|ksh)( |$$)' | xargs -0r $(UV_RUN) shellcheck
+	git grep -lzIE '^#!.*/(env )?(sh|bash|dash|ksh)( |$$)' | xargs -0r shellcheck
 
 lint-workflows: ## Lint the GitHub Actions workflows with actionlint
 	actionlint

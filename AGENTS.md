@@ -35,9 +35,10 @@ make format      # fixes the formatting of all the code
 make help        # lists the rest, such as lint-app or test-integration
 ```
 
-The Makefile only wraps `./kotlin`, `uv` and Docker. The build uses Kotlin Toolchain: do not add Gradle. The Python
-tools are pinned in `pyproject.toml` and `uv.lock`: after changing them, run `uv lock`. The integration's tests fail
-below 90% coverage. CI also runs hassfest, the HACS validation and actionlint.
+The Makefile only wraps `./kotlin`, `uv`, the linters and Docker. The build uses Kotlin Toolchain: do not add Gradle.
+uv, Python, ruff, typos, shellcheck and actionlint come with the machine, acaixa's catalog on CI, and nothing in the
+repository pins them. The tests' Python packages are pinned in `pyproject.toml` and `uv.lock`: after changing them,
+run `uv lock`. The integration's tests fail below 90% coverage. CI also runs hassfest, the HACS validation and actionlint.
 
 ## App and integration
 
