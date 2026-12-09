@@ -27,10 +27,10 @@ tools = [
   "android-platform-tools",
 ]
 
-# The Home Assistant integration and the files' lint: uv and the Python of uv.lock; the job's own
-# Docker for hassfest and markdownlint-cli2.
+# The Home Assistant integration and the files' lint: uv and Python for the tests, ruff, typos and
+# shellcheck; the job's own Docker for hassfest and markdownlint-cli2.
 [labels.3g-2cpu-docker]
-tools = ["uv", "python-3.14", "docker"]
+tools = ["uv", "python-3.14", "ruff", "typos", "shellcheck", "docker"]
 
 # The types' old names, which the workflows use until they move to the new ones: the same labels.
 [labels.light]
@@ -46,7 +46,7 @@ tools = [
 ]
 
 [labels.docker]
-tools = ["uv", "python-3.14", "docker"]
+tools = ["uv", "python-3.14", "ruff", "typos", "shellcheck", "docker"]
 
 # What the jobs reach directly: GitHub, its actions and their downloads; the Kotlin toolchain
 # (Amper) and its JRE, Gradle, Google's, Maven Central's and Linphone's Maven repositories; PyPI;
