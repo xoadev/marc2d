@@ -15,9 +15,9 @@ on:
 jobs:
   check:
     runs-on:
-      ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["acaixa", "android"]') }}
+      ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["acaixa", "6g-2cpu-disk-kvm"]') }}
     timeout-minutes: 45
-    # The android type has 6g: the Kotlin CLI, Gradle and the Kotlin daemon kept within it, as foco's build does.
+    # The type has 6g: the Kotlin CLI, Gradle and the Kotlin daemon kept within it, as foco's build does.
     env:
       KOTLIN_CLI_JAVA_OPTIONS: -Xmx2g
       GRADLE_OPTS: >-
@@ -37,7 +37,7 @@ jobs:
 
   integration:
     runs-on:
-      ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["acaixa", "docker"]') }}
+      ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["acaixa", "3g-2cpu-docker"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # acaixa's runner brings uv from the catalog; GitHub's runner, for a fork, has none.
@@ -64,7 +64,7 @@ jobs:
 
   lint-workflows:
     if: ${{ !github.event.pull_request.head.repo.fork }}
-    runs-on: [acaixa, light]
+    runs-on: [acaixa, 1g-1cpu]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: actionlint
@@ -72,7 +72,7 @@ jobs:
 
   lint-files:
     if: ${{ !github.event.pull_request.head.repo.fork }}
-    runs-on: [acaixa, docker]
+    runs-on: [acaixa, 3g-2cpu-docker]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: markdownlint, typos and shellcheck
