@@ -10,3 +10,4 @@ __pycache__/
 keystore.properties
 .coverage
 .venv/
+.xoa-base/

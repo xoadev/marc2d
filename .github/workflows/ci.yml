@@ -9,11 +9,11 @@ on:
   pull_request:
     branches: [main]
 
-# Every job runs on acaixa's runners, in the runner type its runs-on names, with the tools .acaixa/runners.toml gives it.
-# A fork's pull request runs anyone's code: it takes GitHub's runners instead, with no lint, as acaixa's dispatcher
-# refuses it anyway.
+# make -k <part>-check, each part on the acaixa runner type it needs, with the tools .acaixa/runners.toml gives it.
+# A fork's pull request runs anyone's code: it takes GitHub's runners instead, as acaixa's dispatcher refuses it anyway,
+# and runs no lint, whose tools come from acaixa's catalog.
 jobs:
-  check:
+  app:
     runs-on:
       ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["acaixa", "6g-2cpu-disk-kvm"]') }}
     timeout-minutes: 45
@@ -25,15 +25,14 @@ jobs:
         -Dkotlin.daemon.jvmargs=-Xmx1g
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: ktlint and Compose rules
+        with:
+          persist-credentials: false
+      - name: make -k app-check
         if: ${{ !github.event.pull_request.head.repo.fork }}
-        run: make lint-app
-      - name: Tests
-        run: make test-app
-      - name: Build
-        run: make build
-      - name: Release build keeps what native code needs
-        run: make check-release
+        run: make -k app-check
+      - name: The app's tests and builds, with no lint
+        if: ${{ github.event.pull_request.head.repo.fork }}
+        run: make -k app-test build app-release-check
 
   # Not for a fork's pull request: uv, Python and ruff come from acaixa's catalog, and GitHub's runner has none of them.
   # Its integration runs once merged, on main.
@@ -42,12 +41,18 @@ jobs:
     runs-on: [acaixa, 3g-2cpu-docker]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Format and lint
-        run: make lint-integration
-      - name: Tests
-        run: make test-integration
-      - name: hassfest
-        run: make hassfest
+        with:
+          persist-credentials: false
+      - run: make -k integration-check
+
+  files:
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    runs-on: [acaixa, 1g-1cpu]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make -k files-lint
 
   # On GitHub's runners: HACS' action calls GitHub's API with aiohttp, which ignores the proxy, and acaixa's jobs have no
   # other way out. It reads no file of the job's: it checks the repository through the API.
@@ -57,19 +62,3 @@ jobs:
       - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main, 2026-06-08
         with:
           category: integration
-
-  lint-workflows:
-    if: ${{ !github.event.pull_request.head.repo.fork }}
-    runs-on: [acaixa, 1g-1cpu]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: actionlint
-        run: make lint-workflows
-
-  lint-files:
-    if: ${{ !github.event.pull_request.head.repo.fork }}
-    runs-on: [acaixa, 3g-2cpu-docker]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: markdownlint, typos and shellcheck
-        run: make lint-markdown lint-typos lint-shell
