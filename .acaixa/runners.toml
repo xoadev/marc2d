@@ -10,7 +10,7 @@ env = { ANDROID_HOME = "{tree:android-sdk}", UV_PYTHON_DOWNLOADS = "never" }
 # The runner's home, kept from one job to the next: Kotlin's toolchain and Gradle's caches, and uv's.
 keep = ["/srv/job/home"]
 # One job at a time of those that keep a cache, so that two never write into the same home at once.
-max = { 6g-2cpu-disk-kvm = 1, 3g-2cpu-docker = 1, android = 1, docker = 1 }
+max = { 6g-2cpu-disk-kvm = 1, 3g-2cpu-docker = 1 }
 
 # The workflows' lint: actionlint.
 [labels.1g-1cpu]
@@ -30,22 +30,6 @@ tools = [
 # The Home Assistant integration and the files' lint: uv and Python for the tests, ruff, typos and
 # shellcheck; the job's own Docker for hassfest and markdownlint-cli2.
 [labels.3g-2cpu-docker]
-tools = ["uv", "python-3.14", "ruff", "typos", "shellcheck", "docker"]
-
-# The types' old names, which the workflows use until they move to the new ones: the same labels.
-[labels.light]
-tools = ["actionlint"]
-
-[labels.android]
-tools = [
-  "jdk-25",
-  "android-platform-37",
-  "android-build-tools-37",
-  "android-cmdline-tools",
-  "android-platform-tools",
-]
-
-[labels.docker]
 tools = ["uv", "python-3.14", "ruff", "typos", "shellcheck", "docker"]
 
 # What the jobs reach directly: GitHub, its actions and their downloads; the Kotlin toolchain
