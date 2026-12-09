@@ -12,9 +12,26 @@ keep = ["/srv/job/home"]
 # One job at a time of those that keep a cache, so that two never write into the same home at once.
 max = { 6g-2cpu-disk-kvm = 1, 3g-2cpu-docker = 1 }
 
-# The workflows' lint: actionlint.
+# The lint xoa-base's .mk files run over the whole repository, and a release's jobs that build nothing
+# (its draft, publishing it): gh and jq. Nothing kept: no cache, and publishing trusts none.
 [labels.1g-1cpu]
-tools = ["actionlint"]
+tools = ["actionlint", "zizmor", "rumdl", "shellcheck", "shfmt", "editorconfig-checker", "typos", "gh", "jq"]
+keep = []
+
+# A release's build, the signed APK, in the environment production: the APK's tools, gh for its
+# check's gate and jq for its secrets. A type no pull request's job takes, and nothing kept, so that
+# no branch's job leaves in its home what the release then builds with.
+[labels.6g-2cpu-disk]
+tools = [
+  "jdk-25",
+  "android-platform-37",
+  "android-build-tools-37",
+  "android-cmdline-tools",
+  "android-platform-tools",
+  "gh",
+  "jq",
+]
+keep = []
 
 # The APK: ktlint, tests, the debug build and the release R8 checks. The JDK the toolchain builds
 # with and the SDK's packages Amper asks for, assembled into the tree android-sdk.
@@ -32,7 +49,11 @@ tools = [
 [labels.3g-2cpu-docker]
 tools = ["uv", "python-3.14", "ruff", "typos", "shellcheck", "docker"]
 
-# What the jobs reach directly: GitHub, its actions and their downloads; the Kotlin toolchain
+# marc2d runs nothing on arm64, whose machines lack the JDK and the SDK's tools: no tools there.
+[labels.arm64]
+tools = []
+
+# What the jobs reach directly: GitHub, its actions and their downloads, and a release's uploads; the Kotlin toolchain
 # (Amper) and its JRE, Gradle, Google's, Maven Central's and Linphone's Maven repositories; PyPI;
 # hassfest's image (ghcr.io) and markdownlint-cli2 (Docker Hub, whose layers come
 # from both its CDNs). Anything else goes to the central gateway, which refuses what is no
@@ -41,6 +62,7 @@ tools = ["uv", "python-3.14", "ruff", "typos", "shellcheck", "docker"]
 allow = [
   "github.com",
   "api.github.com",
+  "uploads.github.com",
   "codeload.github.com",
   "*.actions.githubusercontent.com",
   "objects.githubusercontent.com",
