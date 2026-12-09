@@ -25,7 +25,13 @@ indent_size = 4
 indent_style = space
 indent_size = 2
 
+# A numbered list's lines go on under its text, three spaces in, as rumdl wraps them.
 [*.md]
 indent_style = space
-indent_size = 2
+indent_size = unset
 trim_trailing_whitespace = false
+
+# Kotlin Toolchain's wrapper for Windows, as it comes.
+[kotlin.bat]
+end_of_line = crlf
+insert_final_newline = unset

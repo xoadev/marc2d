@@ -44,10 +44,10 @@ tools = [
   "android-platform-tools",
 ]
 
-# The Home Assistant integration and the files' lint: uv and Python for the tests, ruff, typos and
-# shellcheck; the job's own Docker for hassfest and markdownlint-cli2.
+# The Home Assistant integration: uv and Python for the tests, ruff, and the job's own Docker for
+# hassfest.
 [labels.3g-2cpu-docker]
-tools = ["uv", "python-3.14", "ruff", "typos", "shellcheck", "docker"]
+tools = ["uv", "python-3.14", "ruff", "docker"]
 
 # marc2d runs nothing on arm64, whose machines lack the JDK and the SDK's tools: no tools there.
 [labels.arm64]
@@ -55,8 +55,7 @@ tools = []
 
 # What the jobs reach directly: GitHub, its actions and their downloads, and a release's uploads; the Kotlin toolchain
 # (Amper) and its JRE, Gradle, Google's, Maven Central's and Linphone's Maven repositories; PyPI;
-# hassfest's image (ghcr.io) and markdownlint-cli2 (Docker Hub, whose layers come
-# from both its CDNs). Anything else goes to the central gateway, which refuses what is no
+# hassfest's image (ghcr.io). Anything else goes to the central gateway, which refuses what is no
 # destination of a credential.
 [network]
 allow = [
@@ -87,10 +86,6 @@ allow = [
   "pypi.org",
   "files.pythonhosted.org",
   "ghcr.io",
-  "registry-1.docker.io",
-  "auth.docker.io",
-  "production.cloudflare.docker.com",
-  "production.cloudfront.docker.com",
 ]
 
 # The SDK each job gets: a writable root of links to the tree, where Amper makes its locks. Each

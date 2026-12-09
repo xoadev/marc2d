@@ -6,8 +6,8 @@
 recycled Android phone turned into a home console.
 
 marc2d turns an old phone, fixed to the wall, into your home's console: clock and widgets, video
-intercom, cameras, siren and sensors, connected to [Home Assistant](https://www.home-assistant.io/). The
-logic stays in Home Assistant: the panel is not the hub.
+intercom, cameras, siren and sensors, connected to [Home Assistant](https://www.home-assistant.io/).
+The logic stays in Home Assistant: the panel is not the hub.
 
 It's a half-joking personal project, shared in case it's useful to someone.
 
@@ -15,45 +15,48 @@ It's a half-joking personal project, shared in case it's useful to someone.
 
 On the wall:
 
-- **Clock and widgets** on a black screen, designed for OLED panels that stay on all day. Widgets are Home Assistant
-  templates: the weather, the cheap hours of electricity, the car's battery or anything else, opening their detail
-  when tapped.
-- **Photos** as a screensaver, from any Home Assistant media source, such as a folder or an Immich album, when nobody
-  touches the panel.
+- **Clock and widgets** on a black screen, designed for OLED panels that stay on all day. Widgets
+  are Home Assistant templates: the weather, the cheap hours of electricity, the car's battery or
+  anything else, opening their detail when tapped.
+- **Photos** as a screensaver, from any Home Assistant media source, such as a folder or an Immich
+  album, when nobody touches the panel.
 - **Cameras** from Home Assistant in full screen, swiping from one to the next.
-- **A droid**, 16×16 pixels, that wanders around the screen and shows what's going on with the color of its eye: an
-  alarm, the camera recording, listening, offline or asleep.
+- **A droid**, 16×16 pixels, that wanders around the screen and shows what's going on with the color
+  of its eye: an alarm, the camera recording, listening, offline or asleep.
 
 At the door:
 
-- **Intercom:** it rings, you answer with audio and video, and you can call it yourself, over SIP or, for intercoms
-  with an RTSP backchannel, over RTSP from the moment it rings. Answering on one panel, or in the intercom's own app,
-  stops the others ringing. Tested with a Dahua VTO2202F.
-- **Phone calls**, if the phone has a SIM: they ring and you answer on the same call screen, on the speaker. It calls
-  the contacts you list in Home Assistant, from its menu or from an automation, and names their calls.
+- **Intercom:** it rings, you answer with audio and video, and you can call it yourself, over SIP
+  or, for intercoms with an RTSP backchannel, over RTSP from the moment it rings. Answering on one
+  panel, or in the intercom's own app, stops the others ringing. Tested with a Dahua VTO2202F.
+- **Phone calls**, if the phone has a SIM: they ring and you answer on the same call screen, on the
+  speaker. It calls the contacts you list in Home Assistant, from its menu or from an automation,
+  and names their calls.
 
 For Home Assistant:
 
 - **Sensors:** light, presence guessed from the light, battery, temperature, charging and Wi-Fi.
 - **A siren** on the alarm channel and **a speaker** for `tts.speak` and any other audio.
-- **Its own camera**, off by default: an RTSP stream for Home Assistant or Frigate, on only while someone watches and
-  always shown on screen.
-- **Voice commands**, off by default: it listens for a wake phrase, configurable, on the device and sends what
-  follows to Assist.
+- **Its own camera**, off by default: an RTSP stream for Home Assistant or Frigate, on only while
+  someone watches and always shown on screen.
+- **Voice commands**, off by default: it listens for a wake phrase, configurable, on the device and
+  sends what follows to Assist.
 - **Screen brightness and the droid's state**, set from Home Assistant.
 
 Running it:
 
-- **A kiosk:** the app is the home screen and the device owner, starts by itself and reconnects by itself.
-- **Set up from Home Assistant:** the panel joins by scanning a QR code, and everything else is in the integration's
-  options.
+- **A kiosk:** the app is the home screen and the device owner, starts by itself and reconnects by
+  itself.
+- **Set up from Home Assistant:** the panel joins by scanning a QR code, and everything else is in
+  the integration's options.
 - **Updates** from Home Assistant, installed by the panel itself.
 
 How each one behaves is in [SPEC.md](SPEC.md).
 
 ## Status
 
-In testing, with a single panel. Releases are published by hand from `main`. Things still break freely.
+In testing, with a single panel. Releases are published by hand from `main`. Things still break
+freely.
 
 ## What you need
 
@@ -114,39 +117,42 @@ intercom from reaching the panel.
 ## Stack
 
 Kotlin and Jetpack Compose on Kotlin Toolchain, Linphone SDK, Ktor Client, kotlinx.serialization,
-DataStore, Vosk, CameraX and ZXing, with our own small RTSP server for the camera. The reasons are in
+DataStore, Vosk, CameraX and ZXing, with our own small RTSP server for the camera. The reasons are
+in
 [SPEC.md](SPEC.md#decisions).
 
 ## Development
 
-Everything runs through `make`, and the `./kotlin` script it uses downloads what it needs, with nothing to install
-first.
+Everything runs through `make`, and the `./kotlin` script it uses downloads the app's toolchain.
+
+`make help` lists the targets; `make check` is what CI runs. The linters come with the machine:
+a target says which one is missing.
 
 ```sh
-make check       # lint, tests and the APK, as CI does
-make format      # fixes the formatting
-make help        # lists the rest
-
 adb -s <serial> install -r build/tasks/_app_buildAndroidDebug/gradle-project-debug.apk
 ```
 
-CI also runs hassfest, the HACS validation and actionlint. The working rules are in [AGENTS.md](AGENTS.md).
+CI also runs hassfest, the HACS validation and actionlint. The working rules are in
+[AGENTS.md](AGENTS.md).
 
 ## Setting up a panel
 
-1. In Home Assistant, install the integration: in HACS, add this repository as a custom repository of type
-   Integration.
+1. In Home Assistant, install the integration: in HACS, add this repository as a custom repository
+   of type Integration.
+
 2. Install the APK on a phone with no screen lock or accounts, and enable kiosk mode on it:
 
    ```sh
    adb -s <serial> shell dpm set-device-owner dev.xoa.marc2d/.PanelAdminReceiver
    ```
 
-3. On LineageOS with restricted networking enabled, new apps have no network. Go to Settings, Apps, marc2d,
-   **Wi-Fi data usage** and enable **Allow network access**. Otherwise the app fails with `UnknownHostException` or
-   `SocketTimeoutException` even though the phone can reach Home Assistant.
-4. In Home Assistant, add the marc2d integration, name the panel, scan its QR code from the app and set the
-   panel up in the integration's options.
+3. On LineageOS with restricted networking enabled, new apps have no network. Go to Settings, Apps,
+   marc2d, **Wi-Fi data usage** and enable **Allow network access**. Otherwise the app fails with
+   `UnknownHostException` or `SocketTimeoutException` even though the phone can reach Home
+   Assistant.
+
+4. In Home Assistant, add the marc2d integration, name the panel, scan its QR code from the app and
+   set the panel up in the integration's options.
 
 While the app is the device owner, Android will not let you uninstall it. To undo this: tap the
 clock, open **Settings** and choose **Exit kiosk mode**.
