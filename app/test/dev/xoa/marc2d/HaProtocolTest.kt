@@ -30,8 +30,8 @@ class HaProtocolTest {
 			event(
 				"""
 				{"kind":"config","config":{
-				  "intercoms":[{"name":"Parking","server":"192.0.2.8","extension":"9901#1","password":"s3"}],
-				  "future":true
+					"intercoms":[{"name":"Parking","server":"192.0.2.8","extension":"9901#1","password":"s3"}],
+					"future":true
 				}}
 				""".trimIndent(),
 			)
@@ -53,10 +53,10 @@ class HaProtocolTest {
 			event(
 				"""
 				{"kind":"widgets","widgets":[
-				  {"name":"Car","icon":"car","badge":"charging","tone":"yellow","lines":[{"text":"15%"}],"level":0.15},
-				  {"name":"Electricity","lines":[{"text":"Not now","size":"small"}],"strip":{"cells":[false,true],"current":0},
-				   "expires":"2026-11-21T14:05:00+01:00",
-				   "tap":{"screen":"bars","title":"Electricity","bars":[{"label":"13","value":0.14},{"value":0.09,"lit":true}]}}
+					{"name":"Car","icon":"car","badge":"charging","tone":"yellow","lines":[{"text":"15%"}],"level":0.15},
+					{"name":"Electricity","lines":[{"text":"Not now","size":"small"}],"strip":{"cells":[false,true],"current":0},
+					"expires":"2026-11-21T14:05:00+01:00",
+					"tap":{"screen":"bars","title":"Electricity","bars":[{"label":"13","value":0.14},{"value":0.09,"lit":true}]}}
 				]}
 				""".trimIndent(),
 			)
