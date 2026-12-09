@@ -1,7 +1,7 @@
 # What marc2d's jobs on acaixa's runners ask for: a runner made for each job, on a machine of the
 # pool, and destroyed after it. What each field says: https://github.com/xoadev/acaixa/blob/main/docs/dispatch.md
-# A job's runs-on is acaixa and one of the runner types the catalog defines for every repository
-# (light, android, docker), which give its memory, CPUs, image and disks; this file says what is
+# A job's runs-on is acaixa and one of the runner types the catalog defines for every repository,
+# named after what each gives (1g-1cpu, 6g-2cpu-disk-kvm, 3g-2cpu-docker); this file says what is
 # marc2d's own. The dispatcher reads it from main, and again every 5 minutes.
 # marc2d is public: a fork's pull request never runs here (forks = false, acaixa's default).
 
@@ -10,14 +10,32 @@ env = { ANDROID_HOME = "{tree:android-sdk}", UV_PYTHON_DOWNLOADS = "never" }
 # The runner's home, kept from one job to the next: Kotlin's toolchain and Gradle's caches, and uv's.
 keep = ["/srv/job/home"]
 # One job at a time of those that keep a cache, so that two never write into the same home at once.
-max = { android = 1, docker = 1 }
+max = { 6g-2cpu-disk-kvm = 1, 3g-2cpu-docker = 1, android = 1, docker = 1 }
 
 # The workflows' lint: actionlint.
-[labels.light]
+[labels.1g-1cpu]
 tools = ["actionlint"]
 
 # The APK: ktlint, tests, the debug build and the release R8 checks. The JDK the toolchain builds
 # with and the SDK's packages Amper asks for, assembled into the tree android-sdk.
+[labels.6g-2cpu-disk-kvm]
+tools = [
+  "jdk-25",
+  "android-platform-37",
+  "android-build-tools-37",
+  "android-cmdline-tools",
+  "android-platform-tools",
+]
+
+# The Home Assistant integration and the files' lint: uv and Python for the tests, ruff, typos and
+# shellcheck; the job's own Docker for hassfest and markdownlint-cli2.
+[labels.3g-2cpu-docker]
+tools = ["uv", "python-3.14", "ruff", "typos", "shellcheck", "docker"]
+
+# The types' old names, which the workflows use until they move to the new ones: the same labels.
+[labels.light]
+tools = ["actionlint"]
+
 [labels.android]
 tools = [
   "jdk-25",
@@ -27,10 +45,8 @@ tools = [
   "android-platform-tools",
 ]
 
-# The Home Assistant integration and the files' lint: uv and the Python of uv.lock; the job's own
-# Docker for hassfest and markdownlint-cli2.
 [labels.docker]
-tools = ["uv", "python-3.14", "docker"]
+tools = ["uv", "python-3.14", "ruff", "typos", "shellcheck", "docker"]
 
 # What the jobs reach directly: GitHub, its actions and their downloads; the Kotlin toolchain
 # (Amper) and its JRE, Gradle, Google's, Maven Central's and Linphone's Maven repositories; PyPI;
