@@ -67,6 +67,8 @@ repo.
 - All versions go in `libs.versions.toml`, and a library is added when it is first used.
   The exception is ktlint and its rules, which are in `plugins/ktlint/plugin.yaml`.
 - Nothing can depend on Google services: the panels run LineageOS without them.
+- XOA's own (`xoadev/xoa-base`) takes its latest release at once: the week's wait is for everyone
+  else's.
 - A new library is justified in `SPEC.md`, under Decisions. If the Android API is enough, do not add
   it.
 

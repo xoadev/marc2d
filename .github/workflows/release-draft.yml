@@ -11,6 +11,6 @@ jobs:
   draft:
     permissions:
       contents: write # rewrite the draft
-    uses: xoadev/xoa-base/.github/workflows/release-draft.yml@4c9cf7323d18be31092f8f5232303ac010fd5b73 # v0.4.2
+    uses: xoadev/xoa-base/.github/workflows/release-draft.yml@f431c18dc96a26551a74c6155961329f95b12246 # v0.5.0
     with:
       runner: '["acaixa", "1g-1cpu"]'

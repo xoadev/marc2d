@@ -12,9 +12,10 @@ jobs:
     permissions:
       contents: write # see the draft, its files, publishing it
       actions: read # read the check of the commit
+      packages: read # the build's REGISTRY_TOKEN
       id-token: write # attest, keyless
       attestations: write # store the attestations
-    uses: xoadev/xoa-base/.github/workflows/release.yml@4c9cf7323d18be31092f8f5232303ac010fd5b73 # v0.4.2
+    uses: xoadev/xoa-base/.github/workflows/release.yml@f431c18dc96a26551a74c6155961329f95b12246 # v0.5.0
     with:
       build: release-apk
       environment: production
