@@ -67,7 +67,6 @@ PLATFORMS = [
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the commands that panels use."""
     async_register(hass)
     hass.services.async_register(DOMAIN, SERVICE_CALL, _call, schema=CALL_SCHEMA)
     return True
@@ -100,7 +99,6 @@ def _call(service: ServiceCall) -> None:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Create the entities, watch the doorbells, render the widgets and follow the options."""
     # The unique IDs of the entities the platforms make: they decide what is on.
     entry.runtime_data = set()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -117,7 +115,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Removing the panel revokes its access."""
     remove_hub(hass, entry.entry_id)
     await async_remove_user(hass, entry.data[CONF_USER_ID])
 
@@ -142,7 +139,6 @@ def _remove_entities_not_made(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 def _watch_doorbells(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Ring on the doorbell, and stop ringing when the intercom says it was answered elsewhere."""
     # The panel ignores ANSWERED unless that intercom is ringing: no call state is kept here.
     watched = {
         entity: (intercom, payload)

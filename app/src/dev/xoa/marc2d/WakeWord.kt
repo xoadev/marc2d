@@ -34,7 +34,7 @@ class WakeWord(
 	/** When the phrase ended, in seconds since the recognizer started: what comes after it is the request. */
 	fun end(result: String): Double? = phraseWords(result)?.last()?.number("end")
 
-	/** The words of a Vosk result, only if the phrase is all that it heard. */
+	/** Null unless the phrase is all that Vosk heard. */
 	private fun phraseWords(result: String): List<JsonObject>? {
 		val json =
 			try {

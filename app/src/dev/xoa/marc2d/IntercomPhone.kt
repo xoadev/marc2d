@@ -51,7 +51,7 @@ class IntercomPhone(
 	private var applied: PanelConfig? = null
 	private var activeCall: Call? = null
 
-	/** What carries the open call besides SIP signalling, from its ring until the call screen goes. */
+	/** From the ring until the call screen goes. */
 	private var media: CallMedia? = null
 	private var videoView: TextureView? = null
 
@@ -179,19 +179,17 @@ class IntercomPhone(
 		_call.value = IntercomCall(name, answered, live = media?.live == true)
 	}
 
-	/** The call screen goes, and with it the intercom's media. */
 	private fun closeCall() {
 		stopMedia()
 		_call.value = null
 	}
 
-	/** Opens the intercom's media and the panel starts speaking. */
 	private fun talk(intercom: IntercomConfig) {
 		startMedia(intercom).answer()
 		show(intercom.name, answered = true)
 	}
 
-	/** The open call's media, or the [intercom]'s, opened now: an unknown caller is SIP only. */
+	/** An unknown caller is SIP only. */
 	private fun startMedia(intercom: IntercomConfig?): CallMedia =
 		media ?: (intercom?.rtsp?.let { RtspCallMedia(RtspCall(context, it).apply { start() }) } ?: SipCallMedia(core)).also {
 			media = it
@@ -291,7 +289,6 @@ class IntercomPhone(
 		}
 	}
 
-	/** The call screen's video, which the call's media shows while it lasts. */
 	fun setVideoView(view: TextureView?) {
 		videoView = view
 		media?.show(view)
@@ -407,7 +404,7 @@ internal fun afterSipCallEnds(
 		else -> SipCallEnd.End
 	}
 
-/** What carries an intercom's call besides SIP signalling, chosen once from its configuration. */
+/** What carries a call besides SIP signalling, chosen once from the intercom's configuration. */
 private interface CallMedia {
 	/** Its video and sound come without SIP, from the ring: no SIP call is needed to talk. */
 	val live: Boolean
@@ -415,13 +412,10 @@ private interface CallMedia {
 	/** Whether a conversation is going on without SIP, so it outlives the SIP call. */
 	val isTalking: Boolean
 
-	/** Someone answered: the panel starts speaking. */
 	fun answer()
 
-	/** What the SIP call carries. */
 	fun configure(params: CallParams)
 
-	/** Where its video goes, or nothing while there is no call screen. */
 	fun show(view: TextureView?)
 
 	fun stop()

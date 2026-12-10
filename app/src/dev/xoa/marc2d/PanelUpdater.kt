@@ -23,7 +23,6 @@ internal fun copyVerifying(
 	sha256: String,
 ): Boolean = MessageDigest.isEqual(sha256(input, output).toByteArray(), sha256.lowercase().toByteArray())
 
-/** The SHA-256 of everything [input] has, in hex, copied on the way to [output]. */
 internal fun sha256(
 	input: InputStream,
 	output: OutputStream = OutputStream.nullOutputStream(),
@@ -42,7 +41,6 @@ internal fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
  */
 internal fun isUpdateUrl(url: String): Boolean = url.startsWith("https://")
 
-/** Installs without asking anyone, as the Device Owner. Otherwise Android refuses it, and HA shows it failed. */
 class PanelUpdater(
 	private val context: Context,
 ) {
@@ -96,7 +94,7 @@ class PanelUpdater(
 	}
 }
 
-/** What Android answers. On success this process is usually gone before it gets here. */
+/** On success this process is usually gone before it gets here. */
 class UpdateResultReceiver : BroadcastReceiver() {
 	override fun onReceive(
 		context: Context,

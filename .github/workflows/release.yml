@@ -1,11 +1,6 @@
 name: release
 
-# Publishes the draft release-draft.yml keeps, run by hand: make release-apk builds the signed APK at the draft's commit,
-# once ci.yml is green there, and the release gets it, its hash and their attestation. Home Assistant finds it there and
-# offers it to the panels (SPEC.md, Updates). No stores.
-#
-# The build runs in the GitHub environment production, which only admits main, and reads the signing key from its
-# secrets (the Makefile's release-apk names them), on an acaixa type no pull request's job takes.
+# Home Assistant offers the published APK to the panels: SPEC.md, Updates.
 on:
   workflow_dispatch:
 

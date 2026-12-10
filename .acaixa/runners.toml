@@ -1,26 +1,19 @@
-# What marc2d's jobs on acaixa's runners ask for: a runner made for each job, on a machine of the
-# pool, and destroyed after it. What each field says: https://github.com/xoadev/acaixa/blob/main/docs/dispatch.md
-# A job's runs-on is acaixa and one of the runner types the catalog defines for every repository,
-# named after what each gives (1g-1cpu, 6g-2cpu-disk-kvm, 3g-2cpu-docker); this file says what is
-# marc2d's own. The dispatcher reads it from main, and again every 5 minutes.
-# marc2d is public: a fork's pull request never runs here (forks = false, acaixa's default).
+# The fields: `acaixa usage`. The dispatcher reads this file from main.
 
-# The Python uv.lock pins, never one uv downloads: a missing one fails instead.
+# The Python uv.lock pins, never one uv downloads.
 env = { ANDROID_HOME = "{tree:android-sdk}", UV_PYTHON_DOWNLOADS = "never" }
-# The runner's home, kept from one job to the next: Kotlin's toolchain and Gradle's caches, and uv's.
+# Kotlin's toolchain, Gradle's and uv's caches.
 keep = ["/srv/job/home"]
-# One job at a time of those that keep a cache, so that two never write into the same home at once.
+# Two jobs never write into the same kept home at once.
 max = { 6g-2cpu-disk-kvm = 1, 3g-2cpu-docker = 1 }
 
-# The lint xoa-base's .mk files run over the whole repository, and a release's jobs that build nothing
-# (its draft, publishing it): gh and jq. Nothing kept: no cache, and publishing trusts none.
+# Publishing a release trusts no cache.
 [labels.1g-1cpu]
 tools = ["actionlint", "zizmor", "rumdl", "shellcheck", "shfmt", "editorconfig-checker", "typos", "gh", "jq"]
 keep = []
 
-# A release's build, the signed APK, in the environment production: the APK's tools, gh for its
-# check's gate and jq for its secrets. A type no pull request's job takes, and nothing kept, so that
-# no branch's job leaves in its home what the release then builds with.
+# The signed release only: no pull request's job takes this type, and nothing is kept, so no branch leaves in its
+# home what the release builds with.
 [labels.6g-2cpu-disk]
 tools = [
   "jdk-25",
@@ -33,8 +26,6 @@ tools = [
 ]
 keep = []
 
-# The APK: ktlint, tests, the debug build and the release R8 checks. The JDK the toolchain builds
-# with and the SDK's packages Amper asks for, assembled into the tree android-sdk.
 [labels.6g-2cpu-disk-kvm]
 tools = [
   "jdk-25",
@@ -44,19 +35,13 @@ tools = [
   "android-platform-tools",
 ]
 
-# The Home Assistant integration: uv and Python for the tests, ruff, and the job's own Docker for
-# hassfest.
 [labels.3g-2cpu-docker]
 tools = ["uv", "python-3.14", "ruff", "docker"]
 
-# marc2d runs nothing on arm64, whose machines lack the JDK and the SDK's tools: no tools there.
+# arm64's machines lack the JDK and the SDK's tools.
 [labels.arm64]
 tools = []
 
-# What the jobs reach directly: GitHub, its actions and their downloads, and a release's uploads; the Kotlin toolchain
-# (Amper) and its JRE, Gradle, Google's, Maven Central's and Linphone's Maven repositories; PyPI;
-# hassfest's image (ghcr.io). Anything else goes to the central gateway, which refuses what is no
-# destination of a credential.
 [network]
 allow = [
   "github.com",
@@ -88,7 +73,6 @@ allow = [
   "ghcr.io",
 ]
 
-# The SDK each job gets: a writable root of links to the tree, where Amper makes its locks. Each
-# android-* tool of the catalog brings its package.xml and the licence Amper requires.
+# Links, so the root stays writable for Amper's locks.
 [trees.android-sdk]
 attach = "link"

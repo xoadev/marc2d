@@ -16,7 +16,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
-/** The Home Assistant WebSocket API messages the panel uses. */
 object HaProtocol {
 	private val json = Json { ignoreUnknownKeys = true }
 
@@ -61,7 +60,6 @@ object HaProtocol {
 			val widgets: List<Widget>,
 		) : PanelEvent
 
-		/** HA asks the panel to call a number over its SIM. */
 		data class Dial(
 			val number: String,
 		) : PanelEvent {
@@ -81,7 +79,7 @@ object HaProtocol {
 		) : ConfigResult
 	}
 
-	/** HA sends its own media as a path, because only the panel knows the address it reaches HA at. Any other URL is not HA's. */
+	/** HA sends its own media as a path: only the panel knows the address it reaches HA at. Any other URL is not HA's. */
 	fun mediaUrl(
 		url: String,
 		haUrl: String,
@@ -123,7 +121,6 @@ object HaProtocol {
 			if (pipeline != null) put("pipeline", pipeline)
 		}.toString()
 
-	/** What matters of a voice request's events. */
 	sealed interface AssistEvent {
 		data class Started(
 			val audioHandler: Byte,
@@ -178,7 +175,7 @@ object HaProtocol {
 		}
 	}
 
-	/** What a step of a voice request was and, if it failed, its code. Never its content, which is what someone said. */
+	/** Never its content, which is what someone said. */
 	fun assistStep(message: JsonObject): AssistStep? {
 		val event = message["event"] as? JsonObject ?: return null
 		val type = event["type"]?.jsonPrimitive?.contentOrNull ?: return null
@@ -217,14 +214,13 @@ object HaProtocol {
 			put("type", "marc2d/photos")
 		}.toString()
 
-	/** The screensaver's photos, or nothing if HA could not give them: [errorMessage] says why. */
+	/** Nothing if HA could not give them: [errorMessage] says why. */
 	fun photoUrls(message: JsonObject): List<String>? {
 		if (!isSuccess(message)) return null
 		val urls = (message["result"] as? JsonObject)?.get("urls") as? JsonArray ?: return null
 		return urls.mapNotNull { it.jsonPrimitive.contentOrNull }
 	}
 
-	/** What HA says went wrong with a request, to log it. */
 	fun errorMessage(message: JsonObject): String {
 		val error = message["error"] as? JsonObject ?: return "no error given"
 		val code = error["code"]?.jsonPrimitive?.contentOrNull
@@ -240,7 +236,6 @@ object HaProtocol {
 
 	fun id(message: JsonObject): Int? = message["id"]?.jsonPrimitive?.int
 
-	/** Why Home Assistant refused the subscription. */
 	fun subscribeError(message: JsonObject): ConfigResult {
 		val code =
 			message["error"]
@@ -255,7 +250,6 @@ object HaProtocol {
 		}
 	}
 
-	/** Nothing for a kind that this version does not know. */
 	fun panelEvent(message: JsonObject): PanelEvent? {
 		val event = message["event"] as? JsonObject ?: return null
 
@@ -320,12 +314,12 @@ object HaProtocol {
 		return try {
 			ConfigResult.Ok(json.decodeFromJsonElement<PanelConfig>(config))
 		} catch (_: IllegalArgumentException) {
-			// Includes SerializationException. Its message could include values from the configuration, such as passwords.
+			// Includes SerializationException, whose message could carry configuration values such as passwords.
 			ConfigResult.Invalid(NOT_UNDERSTOOD)
 		}
 	}
 
-	/** Nothing if this version cannot read them, as with the configuration: the last ones stay. */
+	/** Nothing if this version cannot read them: the last ones stay. */
 	private fun widgets(event: JsonObject): PanelEvent.Widgets? {
 		val widgets = event["widgets"] ?: return null
 		return try {
@@ -335,6 +329,6 @@ object HaProtocol {
 		}
 	}
 
-	/** The app and the integration change together, so a configuration the app cannot read means one of them is behind. */
+	/** The app and the integration change together: a configuration the app cannot read means one of them is behind. */
 	private const val NOT_UNDERSTOOD = "not understood, update the app and the marc2d integration in Home Assistant"
 }

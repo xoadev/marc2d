@@ -35,7 +35,6 @@ private val WIDGET_HEIGHT = 168.dp
 private val WIDGET_ICON = 36.dp
 private val BADGE_ICON = 20.dp
 
-/** The widgets, two per row, in the order HA sends them. */
 @Composable
 fun WidgetGrid(
 	widgets: List<Widget>,
@@ -51,7 +50,6 @@ fun WidgetGrid(
 	}
 }
 
-/** A square of pieces: icon, lines, columns, strip and level, in that order, each only if it has it. */
 @Composable
 private fun WidgetTile(
 	widget: Widget,
@@ -120,7 +118,6 @@ fun Columns(
 	}
 }
 
-/** In whole pixels as the droid, with a gap between cells, the current one framed. */
 @Composable
 private fun Strip(
 	strip: WidgetStrip,
@@ -140,7 +137,7 @@ private fun Strip(
 	}
 }
 
-/** Ten cells filled with the level. Charging, the next empty one is framed. */
+/** Charging, the next empty cell is framed. */
 @Composable
 private fun LevelBar(
 	level: Float,
@@ -174,7 +171,6 @@ private val EmptyCell = Color(0xFF303030)
 private const val GRID = 12
 private const val LEVEL_CELLS = 10
 
-/** A battery drawn with its level: the outline, its cap and as many columns filled as it has charge. */
 internal fun batteryRows(level: Float): List<String> {
 	val inside = INSIDE_COLUMNS
 	val filled = (level.coerceIn(0f, 1f) * inside).roundToInt()

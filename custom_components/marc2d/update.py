@@ -39,7 +39,6 @@ _TIMEOUT = ClientTimeout(total=15)
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, add_entities: AddEntitiesCallback
 ) -> None:
-    """Add the update."""
     add_entities([PanelAppUpdate(entry, get_hub(hass, entry.entry_id), KEY_APP_VERSION)])
 
 
@@ -63,12 +62,10 @@ class PanelAppUpdate(PanelEntity, UpdateEntity):
 
     @property
     def installed_version(self) -> str | None:
-        """Return what the panel says it runs."""
         return self._hub.values.get(KEY_APP_VERSION)
 
     @property
     def in_progress(self) -> bool:
-        """Return whether the panel is installing it."""
         return bool(self._hub.values.get(KEY_UPDATING))
 
     async def async_update(self) -> None:
@@ -79,7 +76,6 @@ class PanelAppUpdate(PanelEntity, UpdateEntity):
         self._attr_latest_version, self._apk_url, self._apk_sha256, self._attr_release_url = release
 
     async def async_install(self, version: str | None, backup: bool, **kwargs: Any) -> None:
-        """Ask the panel to install the latest version."""
         if self._apk_url is None or self._apk_sha256 is None:
             raise HomeAssistantError("No release is known yet")
         self._hub.send({"kind": "update", "url": self._apk_url, "sha256": self._apk_sha256})

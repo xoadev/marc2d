@@ -78,7 +78,6 @@ class PanelHub:
 
     @property
     def online(self) -> bool:
-        """Tell whether the panel is connected."""
         return bool(self._connections)
 
     @callback
@@ -96,7 +95,6 @@ class PanelHub:
 
     @callback
     def send(self, event: dict[str, Any]) -> None:
-        """Send an event to the panel."""
         # A copy: a send that ends a connection would otherwise skip the next one.
         for send in list(self._connections):
             send(event)
@@ -132,24 +130,20 @@ class PanelHub:
 
 @callback
 def get_hub(hass: HomeAssistant, entry_id: str) -> PanelHub:
-    """Get a panel's hub, creating it the first time."""
     hubs: dict[str, PanelHub] = hass.data.setdefault(DATA_HUBS, {})
     return hubs.setdefault(entry_id, PanelHub())
 
 
 @callback
 def remove_hub(hass: HomeAssistant, entry_id: str) -> None:
-    """Forget a removed panel."""
     hass.data.get(DATA_HUBS, {}).pop(entry_id, None)
 
 
 def doorbell_event(intercom: str, payload: str) -> dict[str, Any]:
-    """What the panel receives about an intercom's doorbell."""
     return {"kind": "doorbell", "intercom": intercom, "payload": payload}
 
 
 def dial_event(number: str) -> dict[str, Any]:
-    """What makes the panel call a number over its SIM."""
     return {"kind": "dial", "number": number}
 
 

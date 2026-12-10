@@ -17,13 +17,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** A call on the SIM's line, named by its caller: the number, or what the network says of it. */
 data class PhoneCall(
 	val name: String,
 	val answered: Boolean,
 )
 
-/** What the call screen shows for a Telecom [state]: nothing once the call is going away. */
+/** Null once the call is going away. */
 internal fun phoneCall(
 	state: Int,
 	name: String,
@@ -37,7 +36,7 @@ internal fun phoneCall(
 /** From this many digits, a number matches a longer one that ends with it: 600123456 is +34 600 12 34 56. */
 private const val MIN_MATCHING_DIGITS = 7
 
-/** The contact with this number, compared by its digits, whatever the spaces, dashes or prefix of either. */
+/** Compared by digits, whatever the spaces, dashes or prefix of either. */
 internal fun contactFor(
 	contacts: List<Contact>,
 	number: String?,
@@ -67,7 +66,7 @@ class PhoneLine(
 	/** From HA: they name the calls and the panel calls them. */
 	@Volatile var contacts: List<Contact> = emptyList()
 
-	/** Whether there is a SIM ready to call: without it the panel offers no phone. A panel need not have one. */
+	/** Without a SIM ready the panel offers no phone: a panel need not have one. */
 	private val _sim = MutableStateFlow(false)
 	val sim: StateFlow<Boolean> = _sim.asStateFlow()
 
@@ -111,10 +110,7 @@ class PhoneLine(
 		current?.answer(VideoProfile.STATE_AUDIO_ONLY)
 	}
 
-	/**
-	 * Calls over the SIM, on the speaker. Telecom hands the call back to [PanelInCallService], as the panel is the dialer, and
-	 * it shows on the call screen like any other.
-	 */
+	/** Telecom hands the call back to [PanelInCallService], as the panel is the dialer, so it shows like any other. */
 	fun dial(number: String) {
 		if (!refreshSim()) {
 			Log.w(TAG, "Phone call not made: there is no SIM ready")

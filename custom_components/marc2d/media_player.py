@@ -40,7 +40,6 @@ def panel_url(hass: HomeAssistant, url: str) -> str:
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, add_entities: AddEntitiesCallback
 ) -> None:
-    """Add the speaker, if it is on."""
     if is_enabled(entry.options, FEATURE_SPEAKER):
         add_entities([PanelSpeaker(entry, get_hub(hass, entry.entry_id), KEY_PLAYING)])
 
@@ -61,35 +60,29 @@ class PanelSpeaker(PanelEntity, MediaPlayerEntity):
 
     @property
     def state(self) -> MediaPlayerState:
-        """Return what the panel reports."""
         return (
             MediaPlayerState.PLAYING if self._hub.values.get(self._key) else MediaPlayerState.IDLE
         )
 
     @property
     def volume_level(self) -> float | None:
-        """Return the volume that the panel reports, from 0 to 1."""
         return self._hub.values.get(KEY_VOLUME)
 
     async def async_set_volume_level(self, volume: float) -> None:
-        """Change the panel's volume."""
         self._hub.send({"kind": "volume", "level": volume})
 
     async def async_play_media(self, media_type: str, media_id: str, **kwargs: Any) -> None:
-        """Send the panel a URL it can download by itself."""
         if media_source.is_media_source_id(media_id):
             media = await media_source.async_resolve_media(self.hass, media_id, self.entity_id)
             media_id = media.url
         self._hub.send({"kind": "play", "url": panel_url(self.hass, media_id)})
 
     async def async_media_stop(self) -> None:
-        """Stop the audio."""
         self._hub.send(STOP)
 
     async def async_browse_media(
         self, media_content_type: str | None = None, media_content_id: str | None = None
     ) -> BrowseMedia:
-        """Offer the audio that Home Assistant has."""
         return await media_source.async_browse_media(
             self.hass,
             media_content_id,

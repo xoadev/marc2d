@@ -1,6 +1,4 @@
-# Only the Home Assistant integration's tests: uv.lock pins them with hashes. The app is built with Kotlin Toolchain.
-# uv, Python, ruff, typos and shellcheck come with the machine, acaixa's catalog on CI, which moves them for every
-# repository at once: nothing here pins them, so requires-python takes any 3.14 Home Assistant supports.
+# The integration's tests only. The tools come with the machine, so requires-python takes any 3.14 Home Assistant supports.
 [project]
 name = "marc2d-tooling"
 version = "0"
@@ -18,7 +16,6 @@ dev = [
 
 [tool.uv]
 package = false
-# Only versions at least a week old, as AGENTS.md asks.
 exclude-newer = "7 days"
 
 [tool.pytest.ini_options]

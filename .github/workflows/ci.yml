@@ -9,15 +9,13 @@ on:
   pull_request:
     branches: [main]
 
-# make -k <part>-check, each part on the acaixa runner type it needs, with the tools .acaixa/runners.toml gives it.
-# A fork's pull request runs anyone's code: it takes GitHub's runners instead, as acaixa's dispatcher refuses it anyway,
-# and runs no lint, whose tools come from acaixa's catalog.
+# A fork's pull request takes GitHub's runners, which lack the catalog's linters: it runs no lint.
 jobs:
   app:
     runs-on:
       ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["acaixa", "6g-2cpu-disk-kvm"]') }}
     timeout-minutes: 45
-    # The type has 6g: the Kotlin CLI, Gradle and the Kotlin daemon kept within it, as foco's build does.
+    # The three JVMs fit the type's 6 GB.
     env:
       KOTLIN_CLI_JAVA_OPTIONS: -Xmx2g
       GRADLE_OPTS: >-
@@ -34,8 +32,6 @@ jobs:
         if: ${{ github.event.pull_request.head.repo.fork }}
         run: make -k app-test build app-release-check
 
-  # Not for a fork's pull request: uv, Python and ruff come from acaixa's catalog, and GitHub's runner has none of them.
-  # Its integration runs once merged, on main.
   integration:
     if: ${{ !github.event.pull_request.head.repo.fork }}
     runs-on: [acaixa, 3g-2cpu-docker]
@@ -54,8 +50,7 @@ jobs:
           persist-credentials: false
       - run: make -k files-lint
 
-  # On GitHub's runners: HACS' action calls GitHub's API with aiohttp, which ignores the proxy, and acaixa's jobs have no
-  # other way out. It reads no file of the job's: it checks the repository through the API.
+  # On GitHub's runners: HACS' action reaches GitHub's API with aiohttp, which ignores acaixa's proxy.
   hacs:
     runs-on: ubuntu-latest
     steps:

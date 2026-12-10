@@ -34,7 +34,7 @@ import java.time.ZoneId
 import java.util.Locale
 import kotlinx.coroutines.delay
 
-// Black background and dimmed white: the screens are OLED and stay on for many hours.
+// Black background and dimmed white: OLED screens that stay on for hours.
 private val WarningColor = Color(0xFFE0A030)
 private const val MAX_CLOCK_HEIGHT = 0.5f
 private val EDGE = 16.dp
@@ -73,7 +73,6 @@ fun ClockScreen(
 					.align(Alignment.Center)
 					.fillMaxWidth()
 					.offset(offsetX.dp, offsetY.dp)
-					// In landscape the widgets go to the right of the time.
 					.padding(start = 24.dp, end = if (landscape && shown.isNotEmpty()) widgetsWidth + EDGE * 2 else 24.dp),
 			horizontalAlignment = Alignment.CenterHorizontally,
 			verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -143,7 +142,6 @@ fun ClockScreen(
 	}
 }
 
-/** The current time, updated as each minute starts. */
 @Composable
 internal fun rememberNow(): LocalDateTime {
 	var now by remember { mutableStateOf(LocalDateTime.now()) }

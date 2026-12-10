@@ -1,6 +1,5 @@
 name: release-draft
 
-# The draft of the next version, rewritten on every push to main from the Conventional Commits; release.yml publishes it.
 on:
   push:
     branches: [main]

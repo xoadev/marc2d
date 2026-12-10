@@ -103,11 +103,9 @@ class MainActivity : ComponentActivity() {
 					val cameras by remember { runtime.store.config.map { it.cameras } }.collectAsState(initial = emptyList())
 					val photosConfig by remember { runtime.store.config.map { it.photos } }.collectAsState(initial = null)
 					val contacts by remember { runtime.store.config.map { it.contacts } }.collectAsState(initial = emptyList())
-					// Without a SIM there is nothing to call with: the contacts stay out of sight.
 					val callable = if (sim) contacts else emptyList()
 					val photos by runtime.photos.collectAsState()
 					val lastTouch by runtime.lastTouch.collectAsState()
-					// Any touch starts the wait again, and hides the photos if they were showing.
 					var idle by remember { mutableStateOf(false) }
 					LaunchedEffect(lastTouch, photosConfig) {
 						idle = false
@@ -150,7 +148,6 @@ class MainActivity : ComponentActivity() {
 							screensaver -> Screen.Photos
 							else -> Screen.Main
 						}
-					// The screen does not turn off during a call, nor over the photos if HA asks for it.
 					LocalView.current.keepScreenOn = call != null || phoneCall != null || camerasOpen || scanOpen ||
 						(screen == Screen.Photos && photosConfig?.keepScreenOn == true)
 					when (screen) {
@@ -359,7 +356,6 @@ private sealed interface Screen {
 		val connection: HaConnection,
 	) : Screen
 
-	/** The phone contacts, to call one. */
 	data object Contacts : Screen
 
 	data object Scan : Screen
@@ -372,13 +368,12 @@ private sealed interface Screen {
 
 	data object Menu : Screen
 
-	/** The screensaver, in place of the main screen when nobody touches it. */
+	/** The screensaver. */
 	data object Photos : Screen
 
 	data object Main : Screen
 }
 
-/** The camera is on, on the screens where the droid is not. */
 @Composable
 private fun RecordingMark() {
 	Box(Modifier.fillMaxSize()) {

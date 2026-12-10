@@ -1,5 +1,3 @@
-"""The panel's readings."""
-
 from __future__ import annotations
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
@@ -38,15 +36,12 @@ DIAGNOSTIC = {KEY_WIFI_SIGNAL}
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, add_entities: AddEntitiesCallback
 ) -> None:
-    """Add the sensors, if they are on."""
     if is_enabled(entry.options, FEATURE_SENSORS):
         hub = get_hub(hass, entry.entry_id)
         add_entities(PanelSensor(entry, hub, key) for key in SENSORS)
 
 
 class PanelSensor(PanelEntity, SensorEntity):
-    """A number that the panel reports."""
-
     _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(self, entry: ConfigEntry, hub: PanelHub, key: str) -> None:
@@ -59,5 +54,4 @@ class PanelSensor(PanelEntity, SensorEntity):
 
     @property
     def native_value(self) -> float | None:
-        """Return the last reading."""
         return self._hub.values.get(self._key)

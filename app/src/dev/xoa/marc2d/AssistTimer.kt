@@ -7,7 +7,7 @@ class AssistTimer {
 	private var startMs: Long? = null
 	private var lastMs = 0L
 
-	/** The line to log for this step, or nothing if it says nothing about the time. */
+	/** Null if the step says nothing about the time. */
 	fun line(
 		step: HaProtocol.AssistStep,
 		nowMs: Long,

@@ -37,7 +37,6 @@ sealed interface HaStatus {
 
 class HaAuthException : Exception("Home Assistant rejected the token")
 
-/** Keeps a session with Home Assistant, which pushes the panel its configuration whenever it changes. */
 class HaClient {
 	private var subscription = 0
 	private var pendingConfig: HaProtocol.ConfigResult? = null
@@ -45,13 +44,12 @@ class HaClient {
 	private var assistId = -1
 	private val assistTimer = AssistTimer()
 
-	/** Each step of a voice request, with its time. It reaches the log from outside: this class also runs in plain JVM tests. */
+	/** Logged from outside: this class also runs in plain JVM tests. */
 	var onAssistTiming: (String) -> Unit = {}
 
-	/** Why the screensaver's photos could not be read. It reaches the log from outside, as [onAssistTiming] does. */
+	/** Logged from outside, as [onAssistTiming]. */
 	var onPhotosProblem: (String) -> Unit = {}
 
-	/** Whether a voice request is under way, from its start to its end, for the droid to show it is working on it. */
 	var onAssistActive: (Boolean) -> Unit = {}
 	private var onCommand: (HaProtocol.PanelEvent) -> Unit = {}
 
@@ -88,8 +86,8 @@ class HaClient {
 				}
 			}
 			onStatus(HaProtocol.subscribeError(answer).toStatus())
-			// Ending here closes the connection, and each retry opens a new one: right after enrolling or a restart, the
-			// panel or the integration may not be there yet, and nothing of this one should survive that.
+			// Each retry opens a new connection: right after enrolling or a restart the panel or the integration may not
+			// be there yet, and nothing of this one should survive that.
 		}
 	}
 
@@ -130,7 +128,7 @@ class HaClient {
 		}
 	}
 
-	/** Never returns: applies each configuration as it arrives, and refreshes the photos meanwhile. */
+	/** Never returns. */
 	private suspend fun DefaultClientWebSocketSession.followConfig(
 		onStatus: (HaStatus) -> Unit,
 		onConfig: suspend (PanelConfig) -> Unit,
@@ -187,14 +185,14 @@ class HaClient {
 		}
 	}
 
-	/** Keeps reading while it waits, to find out right away if the connection drops. A new configuration ends the wait. */
+	/** Keeps reading, to notice a dropped connection right away. */
 	private suspend fun DefaultClientWebSocketSession.idleUntilNextRefresh() {
 		withTimeoutOrNull(REFRESH_INTERVAL) {
 			while (pendingConfig == null) receiveMessage()
 		}
 	}
 
-	/** Configurations may arrive while waiting for anything else: none is lost, and the wait for one ends right away. */
+	/** A configuration may arrive while waiting for anything else: it is kept, not lost. */
 	private suspend fun DefaultClientWebSocketSession.receiveMessage(): JsonObject {
 		while (true) {
 			val frame = incoming.receive()

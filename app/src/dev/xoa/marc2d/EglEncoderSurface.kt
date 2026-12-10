@@ -10,7 +10,7 @@ import android.view.Surface
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** An OpenGL context that draws into the encoder. It has to be used always from the thread that creates it. */
+/** Usable only from the thread that creates it. */
 internal class EglEncoderSurface(
 	surface: Surface,
 ) {

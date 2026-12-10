@@ -35,8 +35,8 @@ CONF_PIPELINE = "pipeline"
 CONF_WAKE_PHRASE = "wake_phrase"
 CONF_RTSP_PASSWORD = "rtsp_password"  # noqa: S105 - the name of a form field
 CONF_RTSP_AUDIO = "rtsp_audio"
-# The photo screensaver. The folder and whether to walk its subfolders stay in Home Assistant:
-# the panel asks for the photos with marc2d/photos and only gets their addresses.
+# The folder and the subfolders flag stay in HA: the panel only gets the photos' addresses, from
+# marc2d/photos.
 CONF_PHOTOS_FOLDER = "photos_folder"
 CONF_PHOTOS_SUBFOLDERS = "photos_subfolders"
 CONF_PHOTOS_IDLE_MINUTES = "photos_idle_minutes"
@@ -110,7 +110,6 @@ OPTIONS = {
 
 
 def known_options(options: Mapping[str, Any]) -> dict[str, Any]:
-    """The options this version uses, and nothing an older one left behind."""
     features = options.get(SECTION_FEATURES, {})
     return {
         **{key: value for key, value in options.items() if key in OPTIONS},
@@ -194,13 +193,11 @@ def photos_folder(options: Mapping[str, Any]) -> str | None:
 
 
 def photos_option(options: Mapping[str, Any], key: str) -> Any:
-    """A photo setting, or its default when it was left empty."""
     value = options.get(key)
     return PHOTOS_DEFAULTS[key] if value in (None, "") else value
 
 
 def rtsp_password(options: Mapping[str, Any]) -> str | None:
-    """The stream's password, only if published."""
     if not is_enabled(options, FEATURE_RTSP):
         return None
     return options.get(CONF_RTSP_PASSWORD) or None
@@ -212,24 +209,19 @@ def _pipeline(options: Mapping[str, Any]) -> dict[str, str]:
 
 
 def intercoms(options: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The intercoms this panel has: none while the intercom is turned off."""
     if not is_enabled(options, FEATURE_SIP):
         return []
     return options.get(CONF_INTERCOMS, [])
 
 
 def contacts(options: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The panel's phone contacts: none while they are turned off."""
     if not is_enabled(options, FEATURE_CONTACTS):
         return []
     return options.get(CONF_CONTACTS, [])
 
 
 def dialable(options: Mapping[str, Any], wanted: str) -> str | None:
-    """The number to dial for a contact's name, whatever its case, or for a number written as is.
-
-    Only digits, `*`, `#` and a leading `+` reach the phone: anything else is not a number.
-    """
+    """The number to dial for a contact's name, whatever its case, or for a number written as is."""
     by_name = {contact["name"].casefold(): contact["number"] for contact in contacts(options)}
     number = by_name.get(wanted.strip().casefold(), wanted)
     cleaned = re.sub(r"[\s().-]", "", number)
@@ -237,12 +229,10 @@ def dialable(options: Mapping[str, Any], wanted: str) -> str | None:
 
 
 def intercom_names(options: Mapping[str, Any]) -> set[str]:
-    """The names of the intercoms this panel has."""
     return {intercom["name"] for intercom in intercoms(options)}
 
 
 def answered_button(options: Mapping[str, Any], name: str) -> str | None:
-    """The button that stops the intercom's other calls once a panel answers, if it has one."""
     return next(
         (
             intercom.get(CONF_ANSWERED_BUTTON)

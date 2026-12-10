@@ -43,7 +43,6 @@ private val cameraClient by lazy { HttpClient(OkHttp) }
 private val RETRY = 3.seconds
 private const val BUFFER_BYTES = 16 * 1024
 
-/** The cameras from the configuration, full screen: swipe to go from one to the next. */
 @Composable
 fun CameraScreen(
 	cameras: List<CameraConfig>,

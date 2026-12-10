@@ -14,16 +14,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 
-/** The camera to show while it rings, when the intercom's own video only starts on answering, in the SIP call. */
+/** Shown while it rings: the intercom's SIP video only starts on answering. */
 fun ringingCamera(
 	call: IntercomCall,
 	cameras: List<CameraConfig>,
 ): CameraConfig? = if (call.answered || call.live) null else cameras.firstOrNull { it.intercom == call.name }
 
-/**
- * A call that rings or is under way, from an intercom or the phone line: [video] fills the screen behind its name, and a
- * phone call has none.
- */
 @Composable
 fun CallScreen(
 	name: String,
@@ -74,7 +70,6 @@ fun CallScreen(
 	}
 }
 
-/** The intercom's video, whichever way it comes: the phone hands the view to the call's media. */
 @Composable
 fun IntercomVideo(
 	camera: CameraConfig?,

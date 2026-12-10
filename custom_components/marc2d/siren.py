@@ -1,5 +1,3 @@
-"""The panel's siren."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -19,7 +17,6 @@ SIREN_OFF = {"kind": "siren", "on": False}
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, add_entities: AddEntitiesCallback
 ) -> None:
-    """Add the siren, if it is on."""
     if is_enabled(entry.options, FEATURE_SIREN):
         add_entities([PanelSiren(entry, get_hub(hass, entry.entry_id), KEY_SIREN)])
 
@@ -31,9 +28,7 @@ class PanelSiren(PanelOnOffEntity, SirenEntity):
     _attr_supported_features = SirenEntityFeature.TURN_ON | SirenEntityFeature.TURN_OFF
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        """Sound it."""
         self._hub.send({"kind": "siren", "on": True})
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        """Silence it."""
         self._hub.send(SIREN_OFF)

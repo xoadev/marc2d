@@ -47,7 +47,6 @@ fun amplify(
 	return out
 }
 
-/** Raises 16-bit samples by [gain], without wrapping around at the top. */
 fun amplify(
 	samples: ShortArray,
 	gain: Int,

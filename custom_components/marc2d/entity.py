@@ -11,8 +11,6 @@ from .panel_hub import PanelHub
 
 
 class PanelEntity(Entity):
-    """Available while the panel is connected."""
-
     _attr_has_entity_name = True
     _attr_should_poll = False
     # What else the panel reports that this entity shows, besides its own key.
@@ -32,11 +30,9 @@ class PanelEntity(Entity):
 
     @property
     def available(self) -> bool:
-        """Tell whether the panel is connected."""
         return self._hub.online
 
     async def async_added_to_hass(self) -> None:
-        """Follow the panel."""
         self.async_on_remove(
             self._hub.add_listener(self.async_write_ha_state, (self._key, *self._also_follows))
         )
@@ -47,5 +43,4 @@ class PanelOnOffEntity(PanelEntity):
 
     @property
     def is_on(self) -> bool | None:
-        """Return the last reading."""
         return self._hub.values.get(self._key)

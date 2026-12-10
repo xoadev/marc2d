@@ -1,6 +1,5 @@
 package dev.xoa.marc2d
 
-/** The panel's status texts. */
 object PanelWarnings {
 	fun haStatus(status: HaStatus): String =
 		when (status) {
@@ -13,7 +12,6 @@ object PanelWarnings {
 			is HaStatus.Disconnected -> "No connection to Home Assistant (${status.reason})"
 		}
 
-	/** The warning on the main screen, or nothing if everything works. */
 	fun warning(
 		ha: HaStatus,
 		intercoms: Map<String, IntercomStatus>,

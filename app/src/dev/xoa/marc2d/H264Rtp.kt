@@ -3,7 +3,7 @@ package dev.xoa.marc2d
 import java.nio.ByteBuffer
 import kotlin.random.Random
 
-/** The stream's parameters, without start codes, which the SDP needs before the first frame. */
+/** Without start codes. The SDP needs them before the first frame. */
 class H264Parameters(
 	val sps: ByteArray,
 	val pps: ByteArray,
@@ -16,7 +16,7 @@ class H264Frame(
 	val keyFrame: Boolean,
 )
 
-/** Where each NAL unit of Annex B data starts, right after its start code. */
+/** Right after each start code. */
 internal fun nalStarts(annexB: ByteArray): Sequence<Int> =
 	sequence {
 		var i = 0
@@ -30,7 +30,7 @@ internal fun nalStarts(annexB: ByteArray): Sequence<Int> =
 		}
 	}
 
-/** Where each NAL unit of Annex B data is, without its start code. */
+/** Without start codes. */
 internal fun nalRanges(annexB: ByteArray): List<IntRange> {
 	val starts = nalStarts(annexB).toList()
 	return starts.mapIndexed { index, start ->
@@ -41,10 +41,10 @@ internal fun nalRanges(annexB: ByteArray): List<IntRange> {
 	}
 }
 
-/** Splits Annex B data into NAL units, without their start codes. */
+/** Without start codes. */
 fun nalUnits(annexB: ByteArray): List<ByteArray> = nalRanges(annexB).map { annexB.copyOfRange(it.first, it.last + 1) }
 
-/** Finds the SPS and the PPS in what the encoder sends as its configuration. */
+/** From what the encoder sends as its configuration. */
 fun h264Parameters(annexB: ByteArray): H264Parameters? {
 	val units = nalUnits(annexB).filter { it.isNotEmpty() }
 	val sps = units.firstOrNull { it[0].nalType == NAL_SPS } ?: return null
@@ -52,11 +52,10 @@ fun h264Parameters(annexB: ByteArray): H264Parameters? {
 	return H264Parameters(sps, pps)
 }
 
-/** The type of a NAL unit, from its first byte. A FU-A header keeps the type of the unit it carries in the same bits. */
+/** From a NAL unit's first byte. A FU-A header keeps the type of the unit it carries in the same bits. */
 internal val Byte.nalType: Int
 	get() = toInt() and 0x1F
 
-/** What both tracks share: the RTP header, and the reports that let clients line up their clocks. */
 internal class RtpWriter(
 	private val payloadType: Int,
 	private val clockRate: Int,

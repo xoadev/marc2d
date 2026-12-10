@@ -28,7 +28,6 @@ CONF_USER_ID = "user_id"
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
-    """Register the panel's commands."""
     websocket_api.async_register_command(hass, ws_subscribe)
     websocket_api.async_register_command(hass, ws_state)
     websocket_api.async_register_command(hass, ws_doorbell_answered)
@@ -36,7 +35,6 @@ def async_register(hass: HomeAssistant) -> None:
 
 
 def config_event(entry: ConfigEntry) -> dict[str, Any]:
-    """Wrap the panel's configuration as an event."""
     return {"kind": "config", "config": build_panel_config(entry.options)}
 
 
@@ -84,7 +82,6 @@ def ws_state(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Keep what the panel reports."""
     if (entry := _own_entry(hass, connection, msg)) is None:
         return
     get_hub(hass, entry.entry_id).report(msg["values"])

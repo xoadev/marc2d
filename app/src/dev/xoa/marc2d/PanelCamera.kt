@@ -32,7 +32,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/** The front camera encoded in H.264, only while [start] and [stop] say so. */
 class PanelCamera(
 	private val context: Context,
 ) : H264Source {

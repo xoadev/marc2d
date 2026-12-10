@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.floor
 
-/** What a widget opens, full screen. It closes by itself, so as not to leave anything fixed on the OLED. */
+/** Closes by itself so as not to leave anything fixed on the OLED. */
 @Composable
 fun WidgetScreen(
 	tap: WidgetTap,
@@ -55,7 +55,6 @@ fun WidgetScreen(
 private const val COLUMNS_PER_ROW = 12
 private val BLANK = WidgetColumn(label = "", value = "")
 
-/** Bars in whole pixels with a gap between them, as the droid: white when lit, gray otherwise, the current one framed. */
 @Composable
 private fun Bars(
 	bars: List<WidgetBar>,

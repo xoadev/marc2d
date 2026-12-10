@@ -1,9 +1,8 @@
 package dev.xoa.marc2d
 
-/** What the droid on the main screen shows. */
 enum class DroidMood { Walking, Sleeping, Offline, Listening, Thinking, Recording, RecordingSound, Alarm, Intruder }
 
-/** The states HA sends, with the `select.*_state` entity. */
+/** Sent by HA through the `select.*_state` entity. */
 enum class HaMood(
 	val label: String,
 ) {

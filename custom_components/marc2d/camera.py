@@ -16,7 +16,6 @@ from .panel_hub import KEY_ADDRESS, KEY_CAMERA, PanelHub, get_hub
 
 
 def stream_url(address: str, password: str) -> str:
-    """The URL that Home Assistant uses, and that the form offers for others such as Frigate."""
     return f"rtsp://{RTSP_USER}:{quote(password, safe='')}@{address}:{RTSP_PORT}{RTSP_PATH}"
 
 
@@ -34,7 +33,6 @@ def panel_address(hub: PanelHub) -> str | None:
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, add_entities: AddEntitiesCallback
 ) -> None:
-    """Add the camera, if it is being published."""
     if password := rtsp_password(entry.options):
         add_entities([PanelCamera(entry, get_hub(hass, entry.entry_id), password)])
 
@@ -53,11 +51,9 @@ class PanelCamera(PanelEntity, Camera):
 
     @property
     def available(self) -> bool:
-        """It needs the panel connected, and to know where it is."""
         return super().available and self._url is not None
 
     async def stream_source(self) -> str | None:
-        """Return the panel's stream."""
         return self._url
 
     async def async_camera_image(
@@ -73,7 +69,6 @@ class PanelCamera(PanelEntity, Camera):
         return await stream.async_get_image(width, height, wait_for_next_keyframe=True)
 
     async def async_added_to_hass(self) -> None:
-        """Follow the panel, which may change its address."""
         await super().async_added_to_hass()
         self.async_on_remove(self._hub.add_listener(self._follow_address, (KEY_ADDRESS,)))
 

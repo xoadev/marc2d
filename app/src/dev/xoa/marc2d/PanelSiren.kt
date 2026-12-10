@@ -11,7 +11,6 @@ import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.time.Duration.Companion.minutes
 
-/** Sounds the siren on the alarm channel, at full volume. */
 class PanelSiren(
 	context: Context,
 	private val onChange: (Boolean) -> Unit,
@@ -77,7 +76,7 @@ class PanelSiren(
 	}
 }
 
-/** A mono 16-bit PCM track, not yet playing. */
+/** Not yet playing. */
 internal fun monoPcmTrack(
 	usage: Int,
 	contentType: Int,
