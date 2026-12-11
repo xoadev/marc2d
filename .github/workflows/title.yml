@@ -9,6 +9,6 @@ permissions:
 
 jobs:
   title:
-    uses: xoadev/xoa-base/.github/workflows/title.yml@f431c18dc96a26551a74c6155961329f95b12246 # v0.5.0
+    uses: xoadev/xoa-base/.github/workflows/title.yml@75ca8a937b9402ee60614edf71b5600fcbe84016 # v0.5.1
     with:
       runner: ${{ github.event.pull_request.head.repo.fork && '"ubuntu-latest"' || '["acaixa", "1g-1cpu"]' }}

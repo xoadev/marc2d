@@ -15,7 +15,7 @@ jobs:
       packages: read # the build's REGISTRY_TOKEN
       id-token: write # attest, keyless
       attestations: write # store the attestations
-    uses: xoadev/xoa-base/.github/workflows/release.yml@f431c18dc96a26551a74c6155961329f95b12246 # v0.5.0
+    uses: xoadev/xoa-base/.github/workflows/release.yml@75ca8a937b9402ee60614edf71b5600fcbe84016 # v0.5.1
     with:
       build: release-apk
       environment: production
