@@ -1,6 +1,5 @@
 name: release-draft
 
-# The draft of the next version, rewritten on every push to main from the Conventional Commits; release.yml publishes it.
 on:
   push:
     branches: [main]
@@ -12,6 +11,6 @@ jobs:
   draft:
     permissions:
       contents: write # rewrite the draft
-    uses: xoadev/xoa-base/.github/workflows/release-draft.yml@4c9cf7323d18be31092f8f5232303ac010fd5b73 # v0.4.2
+    uses: xoadev/xoa-base/.github/workflows/release-draft.yml@ab7e82c66588c0fbd564b3e0f9af312d0f027814 # v0.5.2
     with:
-      runner: '["acaixa", "1g-1cpu"]'
+      runner: '"xoa-1g-1cpu-prod"'

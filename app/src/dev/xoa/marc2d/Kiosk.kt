@@ -13,10 +13,7 @@ import android.util.Log
 
 class PanelAdminReceiver : DeviceAdminReceiver()
 
-/**
- * Kiosk mode. It only activates if the app is the device owner, which is set up over
- * `adb` once: `dpm set-device-owner dev.xoa.marc2d/.PanelAdminReceiver`.
- */
+/** Only active once the app is device owner, set over adb: `dpm set-device-owner dev.xoa.marc2d/.PanelAdminReceiver`. */
 class Kiosk(
 	private val activity: Activity,
 ) {
@@ -26,7 +23,6 @@ class Kiosk(
 	val isAvailable: Boolean
 		get() = policies.isDeviceOwnerApp(activity.packageName)
 
-	/** Applies the policy and pins the app. Called every time the panel returns to the foreground. */
 	fun enter() {
 		if (!isAvailable) return
 
@@ -68,12 +64,12 @@ class Kiosk(
 		}
 	}
 
-	/** Releases the app until the panel returns to the foreground, to open the Android settings. */
+	/** Until the panel returns to the foreground, so the Android settings can open. */
 	fun pause() {
 		if (isAvailable) activity.stopLockTask()
 	}
 
-	/** Undoes everything: the app stops being the device owner and can be uninstalled. */
+	/** The app stops being device owner, so it can be uninstalled. */
 	fun remove() {
 		if (!isAvailable) return
 

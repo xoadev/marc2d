@@ -48,7 +48,6 @@ class EnrollmentRegistry:
 
     @callback
     def start(self, panel: str) -> Enrollment:
-        """Open a new code for a panel."""
         code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
         enrollment = Enrollment(panel, code, time.monotonic() + CODE_LIFETIME)
         self._open[code] = enrollment
@@ -56,7 +55,6 @@ class EnrollmentRegistry:
 
     @callback
     def is_open(self, enrollment: Enrollment) -> bool:
-        """Tell whether the code can still be redeemed."""
         return (
             self._open.get(enrollment.code) is enrollment
             and time.monotonic() < enrollment.expires_at
@@ -64,12 +62,10 @@ class EnrollmentRegistry:
 
     @callback
     def close(self, enrollment: Enrollment) -> None:
-        """Invalidate the code."""
         if self._open.get(enrollment.code) is enrollment:
             del self._open[enrollment.code]
 
     async def redeem(self, code: str) -> tuple[Enrollment, str] | None:
-        """Exchange a code for a token, only once."""
         # Taken out before any await: two simultaneous requests cannot both succeed.
         enrollment = self._open.pop(code.strip().upper(), None)
         if enrollment is None or time.monotonic() >= enrollment.expires_at:
@@ -106,7 +102,6 @@ class EnrollView(HomeAssistantView):
         self._registry = registry
 
     async def post(self, request: web.Request) -> web.Response:
-        """Return the token and the panel's name."""
         try:
             body: Any = await request.json()
         except ValueError:

@@ -97,7 +97,6 @@ class RtspServerTest {
 		}
 	}
 
-	/** A plain RTSP client, to look at what is on the wire. */
 	private class RtspClient(
 		port: Int,
 	) : AutoCloseable {
@@ -145,14 +144,12 @@ class RtspServerTest {
 			return Response(lines[0].split(" ")[1].toInt(), headers, String(body))
 		}
 
-		/** The nonce to answer with, after being rejected. */
-		fun challenge(): String {
+		fun nonceFromRejection(): String {
 			val response = request("DESCRIBE")
 			assertEquals(401, response.status)
 			return Regex("nonce=\"([^\"]+)\"").find(response.headers.getValue("www-authenticate"))!!.groupValues[1]
 		}
 
-		/** The next packet on the connection, with its channel. */
 		fun readInterleaved(): Pair<Int, ByteArray> {
 			check(input.read() == '$'.code)
 			return checkNotNull(readInterleaved(input)) { "connection closed" }
@@ -218,7 +215,7 @@ class RtspServerTest {
 		withServer(source) { port ->
 			RtspClient(port).use { client ->
 				assertEquals(200, client.request("OPTIONS").status)
-				val nonce = client.challenge()
+				val nonce = client.nonceFromRejection()
 				assertEquals(401, client.request("DESCRIBE", password = "wrong", nonce = nonce).status)
 				assertEquals(401, client.request("SETUP", headers = listOf(TCP)).status)
 				assertEquals(401, client.request("PLAY").status)
@@ -232,7 +229,7 @@ class RtspServerTest {
 	fun `three wrong passwords end the connection`() {
 		withServer(FakeSource()) { port ->
 			RtspClient(port).use { client ->
-				val nonce = client.challenge()
+				val nonce = client.nonceFromRejection()
 				assertEquals(401, client.request("DESCRIBE", password = "wrong1", nonce = nonce).status)
 				assertEquals(401, client.request("DESCRIBE", password = "wrong2", nonce = nonce).status)
 				assertEquals(401, client.request("DESCRIBE", password = "wrong3", nonce = nonce).status)
@@ -288,7 +285,7 @@ class RtspServerTest {
 	fun `once it has the password, a slow client keeps its connection`() {
 		withServer(FakeSource(), handshakeTimeout = 300.milliseconds) { port ->
 			RtspClient(port).use { client ->
-				assertEquals(200, client.request("DESCRIBE", nonce = client.challenge()).status)
+				assertEquals(200, client.request("DESCRIBE", nonce = client.nonceFromRejection()).status)
 				delay(600.milliseconds)
 				assertEquals(200, client.request("OPTIONS").status)
 			}
@@ -300,7 +297,7 @@ class RtspServerTest {
 		val source = FakeSource()
 		withServer(source) { port ->
 			RtspClient(port).use { client ->
-				val nonce = client.challenge()
+				val nonce = client.nonceFromRejection()
 				val described = client.request("DESCRIBE", nonce = nonce)
 				assertEquals(200, described.status)
 				assertTrue("sprop-parameter-sets=Z0IAHg==,aM4=" in described.body, described.body)
@@ -330,7 +327,7 @@ class RtspServerTest {
 		withServer(source, onCamera = { changes += it }) { port ->
 			RtspClient(port).use { client ->
 				assertEquals(emptyList(), changes.toList())
-				assertEquals(200, client.request("DESCRIBE", nonce = client.challenge()).status)
+				assertEquals(200, client.request("DESCRIBE", nonce = client.nonceFromRejection()).status)
 				assertEquals(listOf(true), changes.toList())
 			}
 			waitFor { source.stops == 1 }
@@ -345,7 +342,7 @@ class RtspServerTest {
 		val source = FakeSource()
 		withServer(source, onCamera = { changes += it }) { port ->
 			RtspClient(port).use { client ->
-				client.request("DESCRIBE", nonce = client.challenge())
+				client.request("DESCRIBE", nonce = client.nonceFromRejection())
 				source.fail()
 				waitFor { changes.size == 2 }
 			}
@@ -357,7 +354,7 @@ class RtspServerTest {
 	fun `without sound, the stream only describes the video`() {
 		withServer(FakeSource()) { port ->
 			RtspClient(port).use { client ->
-				val nonce = client.challenge()
+				val nonce = client.nonceFromRejection()
 				assertFalse("m=audio" in client.request("DESCRIBE", nonce = nonce).body)
 				assertEquals(404, client.request("SETUP", "$URI/track1", listOf(SOUND), nonce = nonce).status)
 			}
@@ -371,7 +368,7 @@ class RtspServerTest {
 		val source = FakeSource()
 		withServer(source, audio = microphone, onSound = { sound += it }) { port ->
 			RtspClient(port).use { client ->
-				val nonce = client.challenge()
+				val nonce = client.nonceFromRejection()
 				val described = client.request("DESCRIBE", nonce = nonce).body
 				assertTrue("a=rtpmap:97 mpeg4-generic/16000/1" in described, described)
 				assertTrue("config=1408" in described, described)
@@ -396,7 +393,7 @@ class RtspServerTest {
 	fun `a client that does not ask for the sound does not get it`() {
 		withServer(FakeSource(), audio = FakeAudio()) { port ->
 			RtspClient(port).use { client ->
-				val nonce = client.challenge()
+				val nonce = client.nonceFromRejection()
 				client.request("DESCRIBE", nonce = nonce)
 				client.request("SETUP", "$URI/track0", listOf(TCP), nonce = nonce)
 				client.request("PLAY", nonce = nonce)
@@ -410,7 +407,7 @@ class RtspServerTest {
 		val sound = java.util.concurrent.CopyOnWriteArrayList<Boolean>()
 		withServer(FakeSource(), audio = FakeAudio(failing = true), onSound = { sound += it }) { port ->
 			RtspClient(port).use { client ->
-				val described = client.request("DESCRIBE", nonce = client.challenge())
+				val described = client.request("DESCRIBE", nonce = client.nonceFromRejection())
 				assertEquals(200, described.status)
 				assertFalse("m=audio" in described.body)
 			}
@@ -425,7 +422,7 @@ class RtspServerTest {
 		val source = FakeSource()
 		withServer(source, audio = microphone, onSound = { sound += it }) { port ->
 			RtspClient(port).use { client ->
-				val nonce = client.challenge()
+				val nonce = client.nonceFromRejection()
 				client.request("DESCRIBE", nonce = nonce)
 				client.request("SETUP", "$URI/track0", listOf(TCP), nonce = nonce)
 				client.request("PLAY", nonce = nonce)
@@ -443,7 +440,7 @@ class RtspServerTest {
 		withServer(source) { port ->
 			repeat(2) {
 				RtspClient(port).use { client ->
-					assertEquals(200, client.request("DESCRIBE", nonce = client.challenge()).status)
+					assertEquals(200, client.request("DESCRIBE", nonce = client.nonceFromRejection()).status)
 				}
 			}
 			assertEquals(1, source.starts)
@@ -457,8 +454,8 @@ class RtspServerTest {
 		withServer(source) { port ->
 			val first = RtspClient(port)
 			RtspClient(port).use { second ->
-				assertEquals(200, first.request("DESCRIBE", nonce = first.challenge()).status)
-				assertEquals(200, second.request("DESCRIBE", nonce = second.challenge()).status)
+				assertEquals(200, first.request("DESCRIBE", nonce = first.nonceFromRejection()).status)
+				assertEquals(200, second.request("DESCRIBE", nonce = second.nonceFromRejection()).status)
 			}
 			delay(300.milliseconds)
 			assertEquals(1, source.starts)
@@ -473,7 +470,7 @@ class RtspServerTest {
 		val source = FakeSource(listOf(OTHER_FRAME, OTHER_FRAME, KEY_FRAME))
 		withServer(source) { port ->
 			RtspClient(port).use { client ->
-				val nonce = client.challenge()
+				val nonce = client.nonceFromRejection()
 				client.request("DESCRIBE", nonce = nonce)
 				client.request("SETUP", "$URI/track0", listOf(TCP), nonce = nonce)
 				client.request("PLAY", nonce = nonce)
@@ -486,7 +483,7 @@ class RtspServerTest {
 	fun `a camera that cannot start is an answer, not a dead connection`() {
 		withServer(FakeSource(failing = true)) { port ->
 			RtspClient(port).use { client ->
-				assertEquals(503, client.request("DESCRIBE", nonce = client.challenge()).status)
+				assertEquals(503, client.request("DESCRIBE", nonce = client.nonceFromRejection()).status)
 				assertEquals(200, client.request("OPTIONS").status)
 			}
 		}
@@ -497,7 +494,7 @@ class RtspServerTest {
 		val source = FakeSource()
 		withServer(source) { port ->
 			RtspClient(port).use { client ->
-				val nonce = client.challenge()
+				val nonce = client.nonceFromRejection()
 				client.request("DESCRIBE", nonce = nonce)
 				client.request("SETUP", "$URI/track0", listOf(TCP), nonce = nonce)
 				client.request("PLAY", nonce = nonce)
@@ -521,7 +518,7 @@ class RtspServerTest {
 	fun `udp is refused so that clients fall back to tcp`() {
 		withServer(FakeSource()) { port ->
 			RtspClient(port).use { client ->
-				val nonce = client.challenge()
+				val nonce = client.nonceFromRejection()
 				client.request("DESCRIBE", nonce = nonce)
 				val udp = client.request("SETUP", "$URI/track0", listOf("Transport: RTP/AVP;unicast;client_port=5000-5001"), nonce = nonce)
 				assertEquals(461, udp.status)
@@ -535,7 +532,7 @@ class RtspServerTest {
 		withServer(source) { port ->
 			RtspClient(port).use { client ->
 				val uri = "rtsp://127.0.0.1/other"
-				val nonce = client.challenge()
+				val nonce = client.nonceFromRejection()
 				assertEquals(404, client.request("DESCRIBE", uri, nonce = nonce).status)
 			}
 			assertEquals(0, source.starts)

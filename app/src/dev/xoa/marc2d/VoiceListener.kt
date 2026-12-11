@@ -85,7 +85,7 @@ class VoiceListener(
 			vosk = null
 		}
 
-	/** The one the last run used while the phrase is the same, reset from wherever a cancelled run left it. */
+	/** Reuses the last run's while the phrase is the same, reset from wherever a cancelled run left it. */
 	private fun recognizer(grammar: String): Recognizer {
 		val last = kept
 		if (last != null && grammar == this.grammar) return last.apply { reset() }

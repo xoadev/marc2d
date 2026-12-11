@@ -73,8 +73,7 @@ private const val SQUARE_TOLERANCE = 0.05f
 private val CLOCK_SHADOW = Shadow(Color.Black, Offset(0f, 2f), blurRadius = 8f)
 
 /**
- * The order the screensaver shows the photos in. It keeps its place between one screensaver and the next, so the same
- * first photos do not show every time.
+ * Keeps its place between one screensaver and the next, so the same first photos do not show every time.
  *
  * It follows each photo by its path, without the signature: HA signs them again on each refresh, and a pass goes on
  * with the new addresses. A photo removed meanwhile is skipped, and a new one waits for the next pass.
@@ -129,8 +128,8 @@ enum class PhotoShape {
 }
 
 /**
- * The shape of each photo, learnt the first time it downloads, to show only those shaped like the screen. HA cannot say
- * it without opening every file, and some sources, such as Immich, only through their own servers.
+ * Learnt the first time each photo downloads: HA cannot say its shape without opening every file, and some sources,
+ * such as Immich, only through their own servers.
  *
  * A photo of unknown shape may still fit, so it is downloaded. When no photo can fit, they all show: a black screen
  * would be worse than a photo with bars.
@@ -138,14 +137,13 @@ enum class PhotoShape {
 class PhotoShapes {
 	private val shapes = mutableMapOf<String, PhotoShape>()
 
-	/** Whether to skip this photo without downloading it. [landscape] is null when the orientation does not matter. */
+	/** [landscape] is null when the orientation does not matter. */
 	fun skip(
 		url: String,
 		photos: List<String>,
 		landscape: Boolean?,
 	): Boolean = landscape != null && shapes[path(url)]?.fits(landscape) == false && anyMayFit(photos, landscape)
 
-	/** Learns the shape of a downloaded photo, and says whether to show it. */
 	fun accept(
 		url: String,
 		width: Int,
@@ -166,11 +164,7 @@ class PhotoShapes {
 	private fun path(url: String) = url.substringBefore('?')
 }
 
-/**
- * The screensaver: the photos from HA, full screen, one every [PhotosConfig.seconds], with the time over them if
- * configured. The next one downloads while the current one shows. It only works while the panel's screen is on: with
- * the screen off, nothing is downloaded.
- */
+/** The next photo downloads while the current one shows, and only while the panel's screen is on. */
 @Composable
 fun PhotoScreen(
 	photos: List<String>,
@@ -220,11 +214,9 @@ private data class ScreenSize(
 	val width: Int,
 	val height: Int,
 ) {
-	/** The orientation the photos must have, or nothing if any will do. */
 	fun wantedLandscape(config: PhotosConfig): Boolean? = if (config.matchOrientation) width > height else null
 }
 
-/** How the screensaver chooses its next photo: the order, the download, and which to leave out by their shape. */
 private class PhotoPick(
 	val nextPhoto: () -> String?,
 	val load: suspend (String) -> Bitmap?,
@@ -232,7 +224,6 @@ private class PhotoPick(
 	val accept: (String, Bitmap) -> Boolean,
 )
 
-/** Shows a photo, waits while the next one downloads, and so on, for as long as it is on screen. */
 private suspend fun showPhotos(
 	pick: PhotoPick,
 	seconds: () -> Int,
@@ -255,7 +246,7 @@ private suspend fun showPhotos(
 	}
 }
 
-/** The next photo that loads and is wanted, trying each one of a pass at most once: those that fail are skipped. */
+/** Tries each photo of a pass at most once: those that fail are skipped. */
 private suspend fun loadNext(pick: PhotoPick): Bitmap? {
 	val tried = mutableSetOf<String>()
 	while (true) {
@@ -268,7 +259,7 @@ private suspend fun loadNext(pick: PhotoPick): Bitmap? {
 	}
 }
 
-/** The photo, decoded no larger than the screen needs; nothing, and why in the log, if it cannot be shown. */
+/** Decoded no larger than the screen needs; nothing, and why in the log, if it cannot be shown. */
 private suspend fun loadPhoto(
 	url: String,
 	screen: ScreenSize,
@@ -336,7 +327,6 @@ private fun decode(
 		decoder.setTargetSampleSize(sample.coerceAtLeast(1))
 	}
 
-/** The time and date, small and with a shadow, to be read over any photo. */
 @Composable
 private fun PhotoClock(modifier: Modifier = Modifier) {
 	val now = rememberNow()

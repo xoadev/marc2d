@@ -26,7 +26,6 @@ from .panel_hub import PanelHub
 
 _LOGGER = logging.getLogger(__name__)
 
-# price_widget, weather_widget and reading_widget, in front of every template. Read on import.
 MACROS = (Path(__file__).parent / "widgets.jinja").read_text(encoding="utf-8")
 
 ICONS = ["battery", "car", "thermometer", "power", "water"]
@@ -122,7 +121,6 @@ def parse_widget(result: Any) -> dict[str, Any]:
 
 
 def widget_template(hass: HomeAssistant, source: str) -> Template:
-    """The template as written, with the macros in front of it."""
     return Template(MACROS + source, hass)
 
 

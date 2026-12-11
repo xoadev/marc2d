@@ -15,9 +15,8 @@ import java.io.IOException
 import java.nio.ByteBuffer
 
 /**
- * A call with an intercom over RTSP. It opens as soon as it rings, to show who is at the door; on answering, the street is
- * heard and the panel's voice goes through the backchannel. SIP, if any, only tells the intercom someone answered. Started
- * and stopped from the main thread; the session runs on threads of its own.
+ * Opens as soon as it rings, to show who is at the door. SIP, if any, only tells the intercom someone answered. Started and
+ * stopped from the main thread; the session runs on threads of its own.
  */
 class RtspCall(
 	private val context: Context,
@@ -25,7 +24,7 @@ class RtspCall(
 ) {
 	@Volatile private var running = true
 
-	/** Whether someone answered, so that the conversation goes on without SIP. */
+	/** So the conversation goes on without SIP. */
 	@Volatile var isAnswered = false
 		private set
 
@@ -39,12 +38,10 @@ class RtspCall(
 		Thread({ receive() }, "marc2d-rtsp-in").start()
 	}
 
-	/** Where the video goes, or nothing while there is no screen for it. */
 	fun setSurface(surface: Surface?) {
 		this.surface = surface
 	}
 
-	/** The street is heard, and the panel speaks. */
 	fun answer() {
 		if (isAnswered || !running) return
 		isAnswered = true
@@ -123,7 +120,6 @@ class RtspCall(
 		).apply { play() }
 	}
 
-	/** On its own thread, once answered: the microphone into the backchannel. */
 	private fun speak() {
 		try {
 			// The session may still be opening when answering right away, as with Talk.
@@ -147,10 +143,7 @@ class RtspCall(
 	}
 }
 
-/**
- * Decodes H.264 access units onto a surface, with the hardware decoder. Until the surface is there, or after it changes,
- * it waits for the next key frame: the access units since the last one are kept to start at once.
- */
+/** The access units since the last key frame are kept, so a new surface shows the picture at once. */
 private class VideoDecoder {
 	private var codec: MediaCodec? = null
 	private var shownOn: Surface? = null
@@ -170,7 +163,6 @@ private class VideoDecoder {
 			shownOn = surface
 			if (surface != null) {
 				codec = create(surface, parameters)
-				// From the last key frame, so the picture appears at once.
 				sinceKeyFrame.dropLast(1).forEach { feed(it, timestamp) }
 			}
 		}
@@ -245,7 +237,7 @@ private class VideoDecoder {
 	}
 }
 
-/** The microphone, 20 ms at a time at the [track]'s rate, while [running]. On the calling thread. */
+/** Blocks the calling thread while [running]. */
 internal fun recordMicrophone(
 	track: RtspAudioTrack,
 	running: () -> Boolean,

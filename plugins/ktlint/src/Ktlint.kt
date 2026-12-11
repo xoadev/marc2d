@@ -8,12 +8,10 @@ import java.nio.file.Path
 import kotlin.io.path.isDirectory
 
 /**
- * Kotlin Toolchain has no linter: this runs the ktlint CLI, with the Compose rules on its
- * classpath so that ServiceLoader picks them up. The format comes from the root `.editorconfig`.
+ * Kotlin Toolchain has no linter. The Compose rules go on ktlint's classpath for ServiceLoader to find them.
  *
- * It receives the module root, so that tests are checked too, and not `ModuleSources`, which in 0.13
- * arrives empty in Android modules. It fails if the path does not exist: a linter that finds no code
- * must not give its approval.
+ * It takes the module root, so tests are checked too, and not `ModuleSources`, which in 0.13 arrives empty in Android
+ * modules. A missing path fails: a linter that finds no code must not approve it.
  */
 @TaskAction
 fun ktlint(

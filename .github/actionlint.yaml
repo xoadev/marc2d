@@ -1,3 +1,2 @@
-# acaixa's labels: the runner's own, the runner types its catalog defines and the architecture.
 self-hosted-runner:
-  labels: [acaixa, 1g-1cpu, 6g-2cpu-disk, 6g-2cpu-disk-kvm, 3g-2cpu-docker, amd64]
+  labels: [xoa-1g-1cpu, xoa-1g-1cpu-prod, xoa-3g-2cpu-disk-docker, xoa-6g-2cpu-disk-kvm, xoa-6g-2cpu-disk-amd64-prod]

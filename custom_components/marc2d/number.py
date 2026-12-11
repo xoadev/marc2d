@@ -15,7 +15,6 @@ from .panel_hub import DEFAULT_BRIGHTNESS, get_hub
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, add_entities: AddEntitiesCallback
 ) -> None:
-    """Add the brightness."""
     add_entities([PanelBrightness(entry, get_hub(hass, entry.entry_id), "brightness")])
 
 
@@ -31,11 +30,9 @@ class PanelBrightness(PanelEntity, RestoreNumber):
 
     @property
     def native_value(self) -> float:
-        """Return the brightness."""
         return self._hub.brightness
 
     async def async_added_to_hass(self) -> None:
-        """Recover the brightness and tell the panel."""
         await super().async_added_to_hass()
         last = await self.async_get_last_number_data()
         await self.async_set_native_value(
@@ -43,7 +40,6 @@ class PanelBrightness(PanelEntity, RestoreNumber):
         )
 
     async def async_set_native_value(self, value: float) -> None:
-        """Change the brightness."""
         self._hub.brightness = value
         self._hub.send({"kind": "brightness", "level": value})
         self.async_write_ha_state()

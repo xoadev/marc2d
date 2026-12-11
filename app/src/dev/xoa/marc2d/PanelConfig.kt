@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** The panel's configuration, pushed by the marc2d integration. What is turned off there does not arrive. */
+/** Pushed by the marc2d integration: what is turned off there does not arrive. */
 @Serializable
 data class PanelConfig(
 	val intercoms: List<IntercomConfig> = emptyList(),
@@ -40,23 +40,16 @@ data class VoiceConfig(
 	}
 }
 
-/**
- * Present only if the photo screensaver is on and has a folder. The photos themselves are asked for with `marc2d/photos`:
- * the folder stays in HA, and the panel only gets the addresses, signed for it.
- */
+/** Present only if the screensaver is on and has a folder, which stays in HA: `marc2d/photos` gives signed addresses. */
 @Serializable
 data class PhotosConfig(
-	/** How long the main screen stays untouched before the photos take its place. */
 	@SerialName("idle_minutes") val idleMinutes: Int = 1,
-	/** How long each photo stays. */
 	val seconds: Int = 30,
 	val order: PhotoOrder = PhotoOrder.Shuffle,
 	val fit: PhotoFit = PhotoFit.Whole,
 	/** Only photos shaped like the screen: landscape ones with the panel in landscape, portrait ones in portrait. */
 	@SerialName("match_orientation") val matchOrientation: Boolean = true,
-	/** The time and date, small, over the photos. */
 	val clock: Boolean = true,
-	/** Whether the photos keep the screen on, instead of leaving it to Android's screen timeout. */
 	@SerialName("keep_screen_on") val keepScreenOn: Boolean = false,
 )
 
@@ -73,11 +66,10 @@ enum class PhotoOrder {
 
 @Serializable
 enum class PhotoFit {
-	/** The whole photo, with black bars where its shape is not the screen's. */
+	/** With black bars where its shape is not the screen's. */
 	@SerialName("fit")
 	Whole,
 
-	/** Cropped to fill the screen. */
 	@SerialName("fill")
 	Fill,
 }
@@ -92,7 +84,6 @@ data class RtspConfig(
 	override fun toString(): String = "RtspConfig"
 }
 
-/** Someone the panel calls over its SIM, and whose calls show their name. */
 @Serializable
 data class Contact(
 	val name: String,

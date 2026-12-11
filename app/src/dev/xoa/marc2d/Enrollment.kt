@@ -17,7 +17,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** What the QR code shown by Home Assistant carries: never the token itself. */
+/** Never the token itself. */
 data class EnrollmentInvite(
 	val url: String,
 	val code: String,
@@ -25,7 +25,6 @@ data class EnrollmentInvite(
 	override fun toString(): String = "EnrollmentInvite(url=$url)"
 
 	companion object {
-		/** Returns nothing for any other QR code that the camera happens to see. */
 		fun parse(text: String): EnrollmentInvite? {
 			val uri = runCatching { URI(text) }.getOrNull() ?: return null
 			if (uri.scheme != "marc2d" || uri.host != "enroll") return null
@@ -43,7 +42,6 @@ data class EnrollmentInvite(
 
 class EnrollmentRejectedException : Exception("Home Assistant rejected the code")
 
-/** Returns what to tell the user, or nothing if it worked. */
 suspend fun enrollmentProblem(
 	invite: EnrollmentInvite,
 	attempt: suspend () -> Unit,
@@ -65,7 +63,6 @@ suspend fun enrollmentProblem(
 		"That address is not a Home Assistant with marc2d"
 	}
 
-/** Exchanges the one-time code for the panel's own token. */
 class EnrollmentClient {
 	private val client = HttpClient(OkHttp)
 

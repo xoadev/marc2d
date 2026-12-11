@@ -5,10 +5,7 @@ import java.time.OffsetDateTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/**
- * A widget on the main screen, as Home Assistant rendered it: the panel only draws its pieces, and knows nothing of what
- * they mean. The pieces are in SPEC.md, under Widgets, and the integration checks them before sending them.
- */
+/** As Home Assistant rendered it: the panel only draws its pieces, see SPEC.md, Widgets. The integration checks them. */
 @Serializable
 data class Widget(
 	val name: String = "",

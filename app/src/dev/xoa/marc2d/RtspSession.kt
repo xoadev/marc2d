@@ -12,7 +12,6 @@ import java.net.URLDecoder
 import java.util.Base64
 import kotlin.random.Random
 
-/** An audio track of the offer: the intercom's sound, or the backchannel for the panel's voice. */
 data class RtspAudioTrack(
 	val control: String,
 	val payloadType: Int,
@@ -41,17 +40,16 @@ data class RtspAudioTrack(
 		}
 }
 
-/** The voice goes in packets of 20 ms, both from the microphone and to the intercom. */
+/** Packets of 20 ms, from the microphone and to the intercom. */
 internal const val VOICE_FRAMES_PER_SECOND = 50
 
-/** The H.264 video of the offer, with the parameters it announces, if it does. */
 class RtspVideoTrack(
 	val control: String,
 	val payloadType: Int,
 	val parameters: H264Parameters?,
 )
 
-/** What the intercom offers: its video and sound, and the backchannel where it plays the panel's voice. */
+/** [voice] is the backchannel, where the intercom plays the panel's voice. */
 class RtspOffer(
 	val video: RtspVideoTrack?,
 	val sound: RtspAudioTrack?,
@@ -115,14 +113,11 @@ class RtspOffer(
 	}
 }
 
-/** Where a packet of the session came from. */
 enum class RtspMedia { Video, Sound }
 
 /**
- * A session with an intercom over RTSP: its video and sound arrive, and the panel's voice goes through its ONVIF backchannel,
- * all interleaved in one connection. A Dahua VTO plays the voice of a SIP call with a regular click, and that of its
- * backchannel cleanly, as DMSS does. It knows nothing of screens, microphones or speakers: the samples it gets and sends can
- * come from anywhere. [receive] runs on one thread; [sendVoice] on another.
+ * The panel's voice goes through the ONVIF backchannel, not SIP: a Dahua VTO plays a SIP call's voice with a regular click,
+ * and the backchannel's cleanly, as DMSS does. [receive] runs on one thread; [sendVoice] on another.
  */
 class RtspSession private constructor(
 	private val socket: Socket,
@@ -137,7 +132,7 @@ class RtspSession private constructor(
 	private var pending = ShortArray(0)
 	private var lastKeepAlive = System.nanoTime()
 
-	/** Until the connection ends, which [close] does. Each packet goes with its data, valid only during the call. */
+	/** Until the connection ends, which [close] does. Each packet's data is valid only during its callback. */
 	fun receive(onPacket: (RtspMedia, RtpPacket, ByteArray) -> Unit) {
 		try {
 			while (true) {
@@ -156,7 +151,7 @@ class RtspSession private constructor(
 		}
 	}
 
-	/** Samples at the backchannel's rate, gone out in packets of 20 ms. Nothing if the intercom has no backchannel. */
+	/** At the backchannel's rate. Ignored if the intercom has no backchannel. */
 	fun sendVoice(samples: ShortArray) {
 		val track = offer.voice ?: return
 		val channel = voiceChannel ?: return
@@ -198,8 +193,7 @@ class RtspSession private constructor(
 			if (address.scheme != "rtsp" || address.host == null) throw IOException("Not an RTSP URL")
 			val credentials = address.rawUserInfo?.let(::credentials)
 			val port = if (address.port > 0) address.port else DEFAULT_PORT
-			// The request URL is the same without the credentials.
-			val bare =
+			val urlWithoutCredentials =
 				URI("rtsp", null, address.host, address.port, address.rawPath.ifEmpty { "/" }, null, null).toString() +
 					(address.rawQuery?.let { "?$it" } ?: "")
 			val socket = Socket()
@@ -207,9 +201,9 @@ class RtspSession private constructor(
 				socket.connect(InetSocketAddress(address.host, port), TIMEOUT_MILLIS)
 				socket.soTimeout = TIMEOUT_MILLIS
 				val requests = RtspRequests(BufferedInputStream(socket.getInputStream()), socket.getOutputStream(), credentials)
-				val described = requests.call("DESCRIBE", bare, listOf("Accept" to "application/sdp", "Require" to BACKCHANNEL))
+				val described = requests.call("DESCRIBE", urlWithoutCredentials, listOf("Accept" to "application/sdp", "Require" to BACKCHANNEL))
 				val offer = RtspOffer.from(described.body)
-				val base = described.headers["content-base"] ?: bare
+				val base = described.headers["content-base"] ?: urlWithoutCredentials
 				val channels = mutableMapOf<Int, RtspMedia>()
 				var voiceChannel: Int? = null
 				val tracks = listOfNotNull(offer.video?.let { it.control to RtspMedia.Video }, offer.sound?.let { it.control to RtspMedia.Sound })
@@ -246,7 +240,7 @@ class RtspSession private constructor(
 			return parts[0] to parts.getOrElse(1) { "" }
 		}
 
-		/** As RFC 2326 and the cameras do it: an absolute control stays, a relative one goes after the base. */
+		/** As RFC 2326 and the cameras do it. */
 		fun controlUri(
 			base: String,
 			control: String,
@@ -277,7 +271,7 @@ internal class RtspRequests(
 
 	@Volatile var session: String? = null
 
-	/** Sends one and waits for its reply: it fails with anything but 2xx. */
+	/** Throws on anything but 2xx. */
 	fun call(
 		method: String,
 		uri: String,
@@ -348,7 +342,7 @@ internal class RtspRequests(
 		return "Digest username=\"$user\", realm=\"$realm\", nonce=\"$nonce\", uri=\"$uri\", response=\"$response\""
 	}
 
-	/** The next reply, letting go of any packet before it. */
+	/** Drops any packet before it. */
 	private fun nextResponse(): RtspResponse {
 		while (true) {
 			val first = input.read()
@@ -390,11 +384,11 @@ class H264Depacketizer {
 	private var fragmentStart: Int? = null
 	private var lastSequence: Int? = null
 
-	/** What the frame being rebuilt holds so far, to let go of one that never ends. */
+	/** To let go of a frame that never ends. */
 	private var frameBytes = 0
 	private var dropping = false
 
-	/** The access unit in Annex B once its last packet, the one with the marker, arrives. */
+	/** The Annex B access unit once the packet with the marker arrives. */
 	fun push(
 		rtp: RtpPacket,
 		data: ByteArray,
@@ -475,7 +469,6 @@ class H264Depacketizer {
 		fragmentStart = null
 	}
 
-	/** A buffer that can let go of its end, kept from frame to frame. */
 	private class AccessUnit : ByteArrayOutputStream() {
 		fun truncate(size: Int) {
 			count = size
@@ -487,7 +480,6 @@ class H264Depacketizer {
 		private const val MAX_FRAME_BYTES = 4 * 1024 * 1024
 		val START_CODE = byteArrayOf(0, 0, 0, 1)
 
-		/** Whether the access unit starts a picture on its own, so that decoding can begin there. */
 		fun isKeyFrame(annexB: ByteArray): Boolean = nalStarts(annexB).any { it < annexB.size && annexB[it].nalType == NAL_IDR }
 	}
 }

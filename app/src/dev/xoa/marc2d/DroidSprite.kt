@@ -61,10 +61,7 @@ private val BASES =
 		listOf(".....######", "...##########", "..#.##..##.##"),
 	)
 
-/**
- * The droid on the main screen. It moves in jumps so as not to burn the OLED, and when its state changes
- * it stays where it is. Asleep, every 20 minutes it walks to another spot and goes back to sleep.
- */
+/** Moves in jumps so as not to burn the OLED, and stays put when its state changes. Asleep, it moves every [SLEEP_TIME]. */
 @Composable
 fun BoxWithConstraintsScope.DroidSprite(
 	mood: DroidMood,

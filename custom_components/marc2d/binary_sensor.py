@@ -26,7 +26,6 @@ OVERHEATING_CELSIUS = 45
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, add_entities: AddEntitiesCallback
 ) -> None:
-    """Add the sensors that are on."""
     hub = get_hub(hass, entry.entry_id)
     if is_enabled(entry.options, FEATURE_SENSORS):
         add_entities(
@@ -64,7 +63,6 @@ class PanelOverheating(PanelEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool | None:
-        """Return whether its battery is too hot."""
         temperature = self._hub.values.get(KEY_TEMPERATURE)
         return None if temperature is None else temperature >= OVERHEATING_CELSIUS
 

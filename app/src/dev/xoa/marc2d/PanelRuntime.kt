@@ -31,7 +31,7 @@ import kotlinx.serialization.json.JsonPrimitive
 /** A window takes 0 to 1: below 0 it would silently go back to the system's brightness. */
 internal fun windowBrightness(percent: Double): Float = (percent / 100).toFloat().coerceIn(0f, 1f)
 
-/** Connects the panel's pieces. It lives as long as the process; the service only keeps it running. */
+/** Lives as long as the process; the service only keeps it running. */
 class PanelRuntime(
 	private val context: Context,
 ) {
@@ -46,12 +46,11 @@ class PanelRuntime(
 	private val _widgets = MutableStateFlow<List<Widget>>(emptyList())
 	val widgets: StateFlow<List<Widget>> = _widgets.asStateFlow()
 
-	/** Where to download the screensaver's photos: HA's are paths, signed for this panel. Empty while it is off. */
+	/** Paths signed for this panel. Empty while the screensaver is off. */
 	private val _photos = MutableStateFlow<List<String>>(emptyList())
 	val photos: StateFlow<List<String>> = _photos.asStateFlow()
 
-	/** When someone last touched the screen. Here and not in the activity: turning the panel recreates that, and the wait
-	 * for the photos goes on. */
+	/** Here and not in the activity: turning the panel recreates that, and the wait for the photos goes on. */
 	val lastTouch = MutableStateFlow(SystemClock.elapsedRealtime())
 
 	/** Here and not in the screen: it remembers where the pass was when someone touched the panel. */

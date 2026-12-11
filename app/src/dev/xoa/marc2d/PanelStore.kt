@@ -24,10 +24,7 @@ data class HaConnection(
 	}
 }
 
-/**
- * Keeps in the app's private storage the connection to Home Assistant and the last
- * configuration received, so that the panel handles calls even if Home Assistant is down.
- */
+/** Keeps the last configuration so the panel handles calls even while Home Assistant is down. */
 class PanelStore(
 	private val context: Context,
 ) {

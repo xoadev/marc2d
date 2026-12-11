@@ -18,7 +18,7 @@ private val CONTACTS_AUTO_CLOSE = 30.seconds
 private val MENU_BUTTON = 160.dp
 private val CONTACT_WIDTH = 240.dp
 
-/** Opens by tapping the main screen, and closes by itself so as not to leave anything fixed on the OLED. */
+/** Closes by itself so as not to leave anything fixed on the OLED. */
 @Composable
 fun PanelMenu(
 	onCameras: (() -> Unit)?,
@@ -36,7 +36,6 @@ fun PanelMenu(
 	}
 }
 
-/** The contacts from HA, in their order: tapping one calls it over the SIM, and the call screen takes over. */
 @Composable
 fun ContactsScreen(
 	contacts: List<Contact>,

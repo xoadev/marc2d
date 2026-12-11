@@ -130,9 +130,8 @@ INTERCOM_FIELDS = {
     "extension": _field("Panel extension", {"text": {}}),
     "password": _field("Extension password", {"text": {"type": "password"}}),
     "number": _field("Intercom number (default 8001)", {"text": {}}, required=False),
-    # Empty: everything goes in the SIP call. With it, the video shows while it rings, and the
-    # sound and the panel's voice go over RTSP, which some intercoms play without clicks. A password
-    # field: the URL carries the credentials.
+    # With it, the video shows while ringing, and the sound and the panel's voice go over RTSP,
+    # which some intercoms play without clicks. A password field: the URL carries the credentials.
     "rtsp": _field(
         "RTSP URL, with user and password (empty: all over SIP)",
         {"text": {"type": "password"}},
@@ -160,7 +159,7 @@ INTERCOM_FIELDS = {
 
 WIDGET_FIELDS = {
     "name": _field("Name", {"text": {}}),
-    # Rendered by HA, with price_widget, weather_widget and reading_widget at hand: see SPEC.md.
+    # Rendered by HA, with the macros of widgets.jinja at hand: see SPEC.md.
     "template": _field("Template", {"template": {}}),
 }
 
@@ -178,7 +177,6 @@ class Marc2dOptionsFlow(OptionsFlow):
         self._options: dict[str, Any] = {}
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Choose what to change."""
         self._options = known_options(self.config_entry.options)
         # The contacts are only for calling over a SIM: a panel that said it has none hides them.
         without_sim = get_hub(self.hass, self.config_entry.entry_id).without_sim
@@ -190,7 +188,6 @@ class Marc2dOptionsFlow(OptionsFlow):
     async def async_step_intercoms(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """The intercoms: an empty list is valid, the panel just has none."""
         if user_input is not None:
             self._set_enabled(FEATURE_SIP, user_input)
             self._options[CONF_INTERCOMS] = user_input.get(CONF_INTERCOMS, [])
@@ -204,7 +201,6 @@ class Marc2dOptionsFlow(OptionsFlow):
     async def async_step_cameras(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """The cameras, which can call the configured intercoms. An empty list is valid."""
         if user_input is not None:
             self._set_enabled(FEATURE_CAMERAS, user_input)
             self._options[CONF_CAMERAS] = user_input.get(CONF_CAMERAS, [])
@@ -241,7 +237,6 @@ class Marc2dOptionsFlow(OptionsFlow):
     async def async_step_contacts(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """The phone contacts, in order: the panel calls them and names their calls."""
         errors: dict[str, str] = {}
         if user_input is not None:
             chosen = user_input.get(CONF_CONTACTS, [])
@@ -263,7 +258,6 @@ class Marc2dOptionsFlow(OptionsFlow):
     async def async_step_entities(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """What the panel exposes in Home Assistant."""
         if user_input is not None:
             self._options[SECTION_FEATURES] = {
                 **self._options.get(SECTION_FEATURES, {}),
@@ -287,7 +281,6 @@ class Marc2dOptionsFlow(OptionsFlow):
         )
 
     async def async_step_voice(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Voice commands: off until someone turns them on, as they keep the microphone open."""
         if user_input is not None:
             self._set_enabled(FEATURE_VOICE, user_input)
             self._options[CONF_PIPELINE] = user_input.get(CONF_PIPELINE)
@@ -306,7 +299,6 @@ class Marc2dOptionsFlow(OptionsFlow):
         )
 
     async def async_step_rtsp(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Publishing the camera: off until someone turns it on, and always with a password."""
         errors: dict[str, str] = {}
         chosen = (user_input or {}).get(CONF_RTSP_PASSWORD)
         # Anyone on the home network can try it, and it opens the camera and maybe the microphone.
@@ -335,7 +327,6 @@ class Marc2dOptionsFlow(OptionsFlow):
         )
 
     async def async_step_photos(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """The screensaver: a folder is needed only while it is on, and it must have photos."""
         errors: dict[str, str] = {}
         if user_input is not None:
             # Only what was submitted: a cleared field is left out of user_input, and the saved
@@ -411,10 +402,7 @@ class Marc2dOptionsFlow(OptionsFlow):
         suggested: dict[str, Any] | None = None,
         **form: Any,
     ) -> ConfigFlowResult:
-        """The feature's switch, on by default unless the feature is not, above its fields.
-
-        `form` reaches the form as is: its errors and description placeholders.
-        """
+        """The feature's switch, on by default unless the feature is not, above its fields."""
         default = is_enabled({}, feature)
         schema = {probatio.Required(CONF_ENABLED, default=default): BooleanSelector(), **fields}
         values = {

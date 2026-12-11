@@ -17,7 +17,7 @@ class AssistRun(
 	val onStopListening: () -> Unit,
 )
 
-/** What goes up to Home Assistant. It holds the readings, to send them all again on each connection. */
+/** Holds the readings to send them all again on each connection. */
 class PanelLink {
 	private val _values = MutableStateFlow(emptyMap<String, JsonPrimitive>())
 	val values: StateFlow<Map<String, JsonPrimitive>> = _values.asStateFlow()

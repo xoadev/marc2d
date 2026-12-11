@@ -23,7 +23,7 @@ class RtpPacket(
 	companion object {
 		private const val HEADER = 12
 
-		/** Nothing if it is not RTP version 2, or its lengths do not add up. */
+		/** Null if it is not RTP version 2, or its lengths do not add up. */
 		fun parse(
 			bytes: ByteArray,
 			length: Int,
@@ -47,7 +47,7 @@ class RtpPacket(
 	}
 }
 
-/** The 12 bytes of an RTP header, without CSRCs or extensions. */
+/** Without CSRCs or extensions. */
 internal fun rtpHeader(
 	payloadType: Int,
 	sequence: Int,

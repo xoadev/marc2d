@@ -24,7 +24,7 @@ data class BatteryReading(
 	val charging: Boolean,
 )
 
-/** Which readings go to Home Assistant: only a [significant] change, as the sensors move all the time and would fill its history. */
+/** Only a [significant] change goes to HA: the sensors move all the time and would fill its history. */
 class ChangeFilter<T : Any>(
 	private val significant: (last: T, value: T) -> Boolean,
 ) {
@@ -75,7 +75,7 @@ class LightPresence {
 		lastReading = now
 	}
 
-	/** How long it will still say that someone is there, in milliseconds. */
+	/** In milliseconds. */
 	fun remaining(now: Long): Long = max(0, presentUntil - now)
 
 	private companion object {
@@ -85,7 +85,6 @@ class LightPresence {
 	}
 }
 
-/** Reads the phone's sensors that the panel publishes to Home Assistant. */
 class PanelReadings(
 	private val context: Context,
 ) {
@@ -148,7 +147,6 @@ class PanelReadings(
 		/** Wi-Fi moves a few dB all the time. */
 		fun signalReports(): ChangeFilter<Int> = ChangeFilter { last, dbm -> abs(dbm - last) >= MIN_SIGNAL_CHANGE_DB }
 
-		/** A small change is not published: the sensor fluctuates a lot and would fill HA's history. */
 		fun isSignificant(
 			last: Float?,
 			lux: Float,

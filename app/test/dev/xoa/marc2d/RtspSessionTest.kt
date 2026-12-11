@@ -261,9 +261,9 @@ class RtspSessionTest {
 			Thread {
 				server.accept().use { client ->
 					val input = client.getInputStream().bufferedReader()
-					while (input.readLine()?.isNotEmpty() == true) {
-						// The request.
-					}
+					do {
+						val requestLine = input.readLine()
+					} while (!requestLine.isNullOrEmpty())
 					client.getOutputStream().write("RTSP/1.0 404 Not Found\r\nCSeq: 1\r\n\r\n".toByteArray())
 				}
 			}.apply { start() }

@@ -38,11 +38,9 @@ class Marc2dConfigFlow(ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
-        """Configure the panel after adding it."""
         return Marc2dOptionsFlow()
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Ask for the panel's name."""
         if user_input is None:
             return self.async_show_form(
                 step_id="user",

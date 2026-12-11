@@ -9,7 +9,6 @@ permissions:
 
 jobs:
   title:
-    uses: xoadev/xoa-base/.github/workflows/title.yml@4c9cf7323d18be31092f8f5232303ac010fd5b73 # v0.4.2
+    uses: xoadev/xoa-base/.github/workflows/title.yml@ab7e82c66588c0fbd564b3e0f9af312d0f027814 # v0.5.2
     with:
-      # A fork's pull request on GitHub's runners, as acaixa's dispatcher refuses it.
-      runner: ${{ github.event.pull_request.head.repo.fork && '"ubuntu-latest"' || '["acaixa", "1g-1cpu"]' }}
+      runner: ${{ github.event.pull_request.head.repo.fork && '"ubuntu-latest"' || '"xoa-1g-1cpu"' }}

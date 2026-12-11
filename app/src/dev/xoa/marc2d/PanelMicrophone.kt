@@ -19,7 +19,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
 
-/** The microphone encoded in AAC, only while [start] and [stop] say so. Its clock is the same as the camera's. */
+/** Its clock is the camera's, so sound and video line up. */
 class PanelMicrophone(
 	private val context: Context,
 ) : AacSource {
@@ -151,7 +151,6 @@ class PanelMicrophone(
 	}
 }
 
-/** Mono 16-bit PCM from [source], with at least [minBytes] of buffer. */
 @SuppressLint("MissingPermission") // The service only starts with the microphone permission.
 internal fun monoMicrophone(
 	source: Int,
@@ -166,7 +165,7 @@ internal fun monoMicrophone(
 		maxOf(AudioRecord.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), minBytes),
 	)
 
-/** Starts the camera or the microphone, and stops it again if that fails or takes longer than [timeout]. */
+/** Stops it again if starting fails or takes longer than [timeout]. */
 internal suspend fun <T> startWithin(
 	timeout: Duration,
 	what: String,
@@ -185,7 +184,7 @@ internal suspend fun <T> startWithin(
 		throw e
 	}
 
-/** What an encoder produced, copied out of its buffer, which goes back to it right after. */
+/** Copied out: the buffer goes back to the encoder right after. */
 internal inline fun MediaCodec.takeOutput(
 	index: Int,
 	info: MediaCodec.BufferInfo,

@@ -34,9 +34,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** What the server needs from the camera. It sits behind this so the protocol can be tested without a phone. */
+/** Behind an interface so the protocol can be tested without a phone. */
 interface H264Source {
-	/** Turns the camera on. It throws if it cannot, and calls [onFailure] if it stops by itself later. */
+	/** Throws if it cannot start; [onFailure] reports a stop later on. */
 	suspend fun start(
 		onFrame: (H264Frame) -> Unit,
 		onFailure: () -> Unit,
@@ -48,9 +48,8 @@ interface H264Source {
 	fun stop()
 }
 
-/** The panel's microphone. Without it the stream still works, only with no sound. */
 interface AacSource {
-	/** It throws if it cannot start, and calls [onFailure] if it stops by itself later. */
+	/** Throws if it cannot start; [onFailure] reports a stop later on. */
 	suspend fun start(
 		onFrame: (AacFrame) -> Unit,
 		onFailure: () -> Unit,
@@ -70,13 +69,12 @@ class RtspServer(
 	private val password: String,
 	private val source: H264Source,
 	private val stopDelay: Duration = STOP_DELAY,
-	/** Whether the camera is on, so that the panel can show it to whoever is in front. */
+	/** So the panel shows whoever is in front that the camera is on. */
 	private val onCamera: (Boolean) -> Unit = {},
-	/** Nothing if the stream has no sound. */
 	private val audio: AacSource? = null,
-	/** Whether the microphone is being sent, as the panel shows that differently. */
+	/** Apart from [onCamera]: the panel shows the microphone differently. */
 	private val onSound: (Boolean) -> Unit = {},
-	/** How long a connection may stay without a correct password: past it, it only takes a place. */
+	/** Past it, a connection without a correct password only takes a place. */
 	private val handshakeTimeout: Duration = HANDSHAKE_TIMEOUT,
 ) {
 	private val random = SecureRandom()
@@ -92,7 +90,7 @@ class RtspServer(
 	private var users = 0
 	private var stopping: Job? = null
 
-	/** Serves until it is cancelled. [onListening] gets the port, which tests choose by asking for 0. */
+	/** Serves until cancelled. [onListening] gets the real port, as tests ask for 0. */
 	suspend fun run(
 		port: Int,
 		onListening: (Int) -> Unit = {},
@@ -258,7 +256,6 @@ class RtspServer(
 		private val queue = Channel<Outgoing>(MAX_QUEUED_FRAMES)
 		private var videoChannel = 0
 
-		// Nothing until the client asks for the sound: not every client wants it.
 		@Volatile private var soundChannel: Int? = null
 		private var acquired = false
 		private var playing = false
@@ -338,7 +335,7 @@ class RtspServer(
 			}
 		}
 
-		/** The next request, skipping the RTCP that clients send over the same connection. */
+		/** Skips the RTCP that clients interleave on the same connection. */
 		private fun readRequest(input: InputStream): RtspRequest? {
 			while (true) {
 				input.mark(1)
@@ -353,7 +350,7 @@ class RtspServer(
 			}
 		}
 
-		/** Whether to keep the connection. */
+		/** Returns whether to keep the connection. */
 		private suspend fun answer(request: RtspRequest): Boolean {
 			val cseq = request.headers["cseq"]
 			if (cseq == null) {
@@ -576,7 +573,7 @@ internal class RtspRequest(
 	fun isForTheSound(): Boolean = uri.trimEnd('/').endsWith("/$RTSP_SOUND_TRACK")
 }
 
-/** Nothing if the connection ends. It limits sizes because anyone on the network can connect before authenticating. */
+/** Sizes are bounded: anyone on the network can connect before authenticating. */
 internal fun parseRequest(input: InputStream): RtspRequest? {
 	val lines = mutableListOf<String>()
 	var total = 0
@@ -596,7 +593,7 @@ internal fun parseRequest(input: InputStream): RtspRequest? {
 	return RtspRequest(parts[0], parts[1], headers)
 }
 
-/** A line without its CRLF, or nothing if the connection ends. [limit] bounds it: the other side may be anyone. */
+/** Without its CRLF. [limit] bounds it: the other side may be anyone. */
 internal fun readRtspLine(
 	input: InputStream,
 	limit: Int,
@@ -612,7 +609,7 @@ internal fun readRtspLine(
 	return line.toString(Charsets.UTF_8)
 }
 
-/** `Name: value` lines, by lowercase name. */
+/** Keyed by lowercase name. */
 internal fun rtspHeaders(lines: List<String>): Map<String, String> =
 	lines
 		.mapNotNull { line ->
@@ -620,13 +617,13 @@ internal fun rtspHeaders(lines: List<String>): Map<String, String> =
 			if (colon > 0) line.take(colon).trim().lowercase() to line.substring(colon + 1).trim() else null
 		}.toMap()
 
-/** An RTP or RTCP packet as it goes over the RTSP connection (RFC 2326, 10.12). */
+/** RFC 2326, 10.12. */
 internal fun interleaved(
 	channel: Int,
 	packet: ByteArray,
 ): ByteArray = ByteArrayOutputStream(INTERLEAVED_PREFIX + packet.size).apply { writeInterleaved(channel, packet) }.toByteArray()
 
-/** The same, written as it goes: the packet is not copied to put the prefix before it, once for each viewer. */
+/** Streamed, so the packet is not copied once per viewer to prefix it. */
 internal fun OutputStream.writeInterleaved(
 	channel: Int,
 	packet: ByteArray,
@@ -638,7 +635,7 @@ internal fun OutputStream.writeInterleaved(
 	write(packet)
 }
 
-/** The channel and the packet of an interleaved frame, once its `$` has been read. Nothing if the stream ends, even halfway. */
+/** Once its `$` has been read. Null if the stream ends, even halfway. */
 internal fun readInterleaved(input: InputStream): Pair<Int, ByteArray>? {
 	val channel = input.read()
 	val high = input.read()
@@ -649,7 +646,6 @@ internal fun readInterleaved(input: InputStream): Pair<Int, ByteArray>? {
 	return if (packet.size < length) null else channel to packet
 }
 
-/** The first channel of a Transport header's `interleaved=`, if it says one. */
 internal fun interleavedChannel(transport: String?): Int? =
 	transport
 		?.let { INTERLEAVED_CHANNEL.find(it) }
@@ -664,7 +660,7 @@ internal fun digestFields(header: String): Map<String, String>? {
 		.associate { it.groupValues[1].lowercase() to it.groupValues[2].ifEmpty { it.groupValues[3] } }
 }
 
-/** The `response` of Digest authentication without `qop` (RFC 2617), as RTSP servers ask for it. */
+/** Digest without `qop` (RFC 2617), as RTSP servers ask for it. */
 internal fun digestResponse(
 	user: String,
 	realm: String,

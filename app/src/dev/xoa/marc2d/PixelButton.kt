@@ -42,7 +42,6 @@ val PixelYellow = Color(0xFFF0C020)
 val PixelRed = Color(0xFFE02020)
 val PixelDisabled = Color(0xFF505050)
 
-/** The 12×12 icons, drawn in pixels like the droid. */
 enum class PixelIcon(
 	val rows: List<String>,
 ) {
@@ -208,7 +207,7 @@ enum class PixelIcon(
 	),
 }
 
-/** The side of one cell when [cells] fill the width. Whole-number: with decimals, lines appear between the pixels. */
+/** Whole-number: with decimals, lines appear between the pixels. */
 fun DrawScope.wholePixel(cells: Int): Float = floor(size.width / cells).coerceAtLeast(1f)
 
 /** A square pixel icon in whole pixels, at the top start or, when [centered], in the middle of the leftover space. */
@@ -226,7 +225,6 @@ fun PixelIconCanvas(
 	}
 }
 
-/** Draws each '#' of [rows] as a square of [pixel], the first row's first cell at [origin]. */
 fun DrawScope.drawPixels(
 	rows: List<String>,
 	color: Color,
@@ -240,7 +238,7 @@ fun DrawScope.drawPixels(
 	}
 }
 
-/** For what an icon would not explain well, with the same shape as the other buttons. */
+/** For what an icon would not explain well. */
 @Composable
 fun PixelTextButton(
 	label: String,
@@ -263,7 +261,6 @@ fun PixelTextButton(
 	}
 }
 
-/** Square straight-edged button with a pixel icon. The description is read by accessibility services. */
 @Composable
 fun PixelButton(
 	icon: PixelIcon,
@@ -294,10 +291,7 @@ fun PixelButton(
 	}
 }
 
-/**
- * A full-screen black layer with the X at the top end: it also closes by tapping anywhere, and by itself after [timeout], so as not
- * to leave anything fixed on the OLED.
- */
+/** Also closes by tapping anywhere, and by itself after [timeout], so as not to leave anything fixed on the OLED. */
 @Composable
 fun AutoClosingOverlay(
 	onClose: () -> Unit,
