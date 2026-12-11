@@ -13,7 +13,7 @@ on:
 jobs:
   app:
     runs-on:
-      ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["acaixa", "6g-2cpu-disk-kvm"]') }}
+      ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'xoa-6g-2cpu-disk-kvm' }}
     timeout-minutes: 45
     # The three JVMs fit the type's 6 GB.
     env:
@@ -34,7 +34,7 @@ jobs:
 
   integration:
     if: ${{ !github.event.pull_request.head.repo.fork }}
-    runs-on: [acaixa, 3g-2cpu-docker]
+    runs-on: xoa-3g-2cpu-disk-docker
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,7 +43,7 @@ jobs:
 
   files:
     if: ${{ !github.event.pull_request.head.repo.fork }}
-    runs-on: [acaixa, 1g-1cpu]
+    runs-on: xoa-1g-1cpu
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

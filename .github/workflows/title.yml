@@ -11,4 +11,4 @@ jobs:
   title:
     uses: xoadev/xoa-base/.github/workflows/title.yml@ab7e82c66588c0fbd564b3e0f9af312d0f027814 # v0.5.2
     with:
-      runner: ${{ github.event.pull_request.head.repo.fork && '"ubuntu-latest"' || '["acaixa", "1g-1cpu"]' }}
+      runner: ${{ github.event.pull_request.head.repo.fork && '"ubuntu-latest"' || '"xoa-1g-1cpu"' }}

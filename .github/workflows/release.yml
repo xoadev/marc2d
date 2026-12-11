@@ -9,6 +9,8 @@ permissions:
 
 jobs:
   release:
+    # The prod profile's runners take main's runs alone: another branch's would wait queued.
+    if: github.ref == 'refs/heads/main'
     permissions:
       contents: write # see the draft, its files, publishing it
       actions: read # read the check of the commit
@@ -20,5 +22,5 @@ jobs:
       build: release-apk
       environment: production
       check: ci.yml
-      runner: '["acaixa", "1g-1cpu"]'
-      build-runner: '["acaixa", "6g-2cpu-disk", "amd64"]'
+      runner: '"xoa-1g-1cpu-prod"'
+      build-runner: '"xoa-6g-2cpu-disk-amd64-prod"'
