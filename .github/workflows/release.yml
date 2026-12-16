@@ -14,7 +14,7 @@ jobs:
     permissions:
       contents: write # see the draft, its files, publishing it
       actions: read # read the check of the commit
-      packages: read # the build's REGISTRY_TOKEN
+      packages: write # xoa-base's publish job asks for it even with no image: GitHub refuses to start the run with less
       id-token: write # attest, keyless
       attestations: write # store the attestations
     uses: xoadev/xoa-base/.github/workflows/release.yml@ab7e82c66588c0fbd564b3e0f9af312d0f027814 # v0.5.2
