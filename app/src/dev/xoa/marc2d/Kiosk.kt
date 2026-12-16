@@ -8,10 +8,15 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.telecom.TelecomManager
 import android.util.Log
 
 class PanelAdminReceiver : DeviceAdminReceiver()
+
+/** Before Android 17 it does not exist, and asking for it would leave a warning that can never be cleared. */
+val localNetworkPermissions: List<String> =
+	if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) listOf(Manifest.permission.ACCESS_LOCAL_NETWORK) else emptyList()
 
 /** Only active once the app is device owner, set over adb: `dpm set-device-owner dev.xoa.marc2d/.PanelAdminReceiver`. */
 class Kiosk(
@@ -44,7 +49,7 @@ class Kiosk(
 			Manifest.permission.POST_NOTIFICATIONS,
 			Manifest.permission.CAMERA,
 			Manifest.permission.CALL_PHONE,
-		).forEach {
+		).plus(localNetworkPermissions).forEach {
 			policies.setPermissionGrantState(admin, activity.packageName, it, DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED)
 		}
 

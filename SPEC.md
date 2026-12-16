@@ -23,6 +23,7 @@ The project is in testing and has no users: break whatever needs breaking.
   The droid never covers them.
 - At the bottom, a warning only if something fails: HA, registration with an intercom or the
   microphone permission.
+- If the panel cannot reach HA while joining, the warning says why, in the words of the error.
 - If a permission is missing, a warning icon in the top left corner asks for it again, or opens the
   app's Android settings if Android no longer shows the dialog.
 - Tapping a widget that has a detail opens it; tapping anywhere else opens the menu, with
@@ -406,6 +407,9 @@ Frigate, which use the same URL: `rtsp://marc2d:<password>@<panel>:8554/camera`.
   either: speech comes from HA.
 - LineageOS blocks the network for new apps if restricted networking is enabled: the panel needs
   **Allow network access** in its Android settings.
+- From Android 17, reaching the home network, where HA and the intercoms are, takes the local
+  network permission. The kiosk grants it; without the kiosk, the panel asks for it like the
+  microphone.
 - When plugged in, Android does not enter Doze: the foreground service is enough not to miss calls.
 - The app is the home screen and starts by itself when the phone is turned on, with no screen lock.
   It is the app that launches the service, of type `microphone` and `camera`: Android 15 does not
@@ -415,6 +419,7 @@ Frigate, which use the same URL: `rtsp://marc2d:<password>@<panel>:8554/camera`.
   From the configuration you can open the Android settings, and the kiosk comes back on
   return, or leave it completely.
 - The panel follows the phone's orientation and its rotation lock, in portrait or landscape.
+- Nothing is drawn under the front camera when the screen has a hole for it, as the 4a's does.
 - Both screens are OLED: with the screen on, the time shifts a few pixels now and
   then to avoid burning it.
 - LineageOS is installed, among other reasons, to limit battery charging to 80%: always at 100% it

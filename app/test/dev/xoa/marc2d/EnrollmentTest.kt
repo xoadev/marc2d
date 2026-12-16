@@ -60,7 +60,11 @@ class EnrollmentTest {
 					throw EnrollmentRejectedException()
 				},
 			)
-			assertEquals("Cannot reach Home Assistant at ${invite.url} (IOException)", enrollmentProblem(invite) { throw IOException() })
+			assertEquals(
+				"Cannot reach Home Assistant at ${invite.url}: socket failed: EPERM (Operation not permitted)",
+				enrollmentProblem(invite) { throw IOException("socket failed: EPERM (Operation not permitted)") },
+			)
+			assertEquals("Cannot reach Home Assistant at ${invite.url}: no answer", enrollmentProblem(invite) { throw IOException() })
 			assertEquals("That address is not a Home Assistant with marc2d", enrollmentProblem(invite) { error("not JSON") })
 		}
 	}
