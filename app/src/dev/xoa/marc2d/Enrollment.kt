@@ -55,7 +55,8 @@ suspend fun enrollmentProblem(
 	} catch (_: EnrollmentRejectedException) {
 		"The code is not valid or has expired: press Submit in Home Assistant for a new one"
 	} catch (e: IOException) {
-		"Cannot reach Home Assistant at ${invite.url} (${e::class.simpleName})"
+		// R8 renames the exception classes: only the message still says what failed.
+		"Cannot reach Home Assistant at ${invite.url}: ${e.message ?: "no answer"}"
 	} catch (_: IllegalArgumentException) {
 		// Includes an answer that is not JSON: a typed address may be any other server.
 		"That address is not a Home Assistant with marc2d"
