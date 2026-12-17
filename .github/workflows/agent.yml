@@ -23,4 +23,4 @@ jobs:
       pull-requests: read
     uses: xoadev/xoa-base/.github/workflows/agent.yml@831039a52d4a892d73e414cd0106844b1b03dbd8 # v0.5.4
     with:
-      runs-on: xoa-3g-2cpu-agent
+      runs-on: xoa-3g-1cpu-agent

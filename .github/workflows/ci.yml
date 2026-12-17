@@ -9,6 +9,12 @@ on:
   pull_request:
     branches: [main]
 
+# One run per ref waits for the runners, which take one app job at a time. On main the run in progress ends and only
+# the latest pending one follows; a pull request's new push cancels its previous run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # A fork's pull request takes GitHub's runners, which lack the catalog's linters: it runs no lint.
 jobs:
   app:
