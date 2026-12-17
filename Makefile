@@ -16,7 +16,7 @@ include .xoa-base/$(XOA_BASE)/lint/typos.mk
 	@git -C $(@D) checkout -q FETCH_HEAD && touch $@
 
 .PHONY: check lint test format build files-lint app-check app-lint app-test app-format app-release-check \
-	release-apk integration-check integration-lint integration-test integration-format hassfest
+	release-apk production-secrets secrets-lint integration-check integration-lint integration-test integration-format hassfest
 
 check: lint test build app-release-check hassfest ## Everything CI runs
 
@@ -26,7 +26,19 @@ test: app-test integration-test ## Every test: the app's and the integration's, 
 
 format: app-format integration-format md-format shell-format ## Fix the formatting of everything
 
-files-lint: md-lint shell-lint actions-lint editorconfig-lint typos-lint ## Markdown, shell, workflows, .editorconfig, typos
+files-lint: md-lint shell-lint actions-lint editorconfig-lint typos-lint secrets-lint ## Markdown, shell, workflows, .editorconfig, typos, encrypted secrets
+
+# The repository is public: a value sops did not write would publish the key that signs every panel's updates.
+secrets-lint: ## Every value in secrets/ is encrypted by sops
+	@failed=0; for file in secrets/*.sops.env; do \
+	  plain=$$(grep -vE '^(#|$$|sops_)' "$$file" | grep -vE '^[A-Za-z_][A-Za-z0-9_]*=ENC\[AES256_GCM,' || true); \
+	  if [ -n "$$plain" ]; then echo "$$file has values sops did not encrypt: $$(echo "$$plain" | cut -d= -f1 | tr '\n' ' ')"; failed=1; fi; \
+	  grep -q '^sops_mac=' "$$file" || { echo "$$file has no sops_mac: encrypt it with sops (.sops.yaml)"; failed=1; }; \
+	done; exit $$failed
+
+production-secrets: ## Upload secrets/signing.sops.env to the production environment, where the release reads it; needs sops and gh
+	sops exec-env secrets/signing.sops.env 'for name in SIGNING_KEYSTORE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do \
+	  printenv "$$name" | gh secret set "$$name" --env production -R xoadev/marc2d || exit 1; done'
 
 app-check: app-lint app-test build app-release-check ## App: ktlint, Compose rules, tests, the APK and the release's R8
 

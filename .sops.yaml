@@ -1,0 +1,4 @@
+# The release's APK signing keystore and its passwords, for Javi alone: `make production-secrets` uploads them.
+creation_rules:
+  - path_regex: secrets/[^/]+\.sops\.env$
+    age: age1d6u4e5dv3mx5nnhz0eq3aqzp24wv2lquha3gkemhz5tg6lla7vvs46hq2y
