@@ -27,8 +27,8 @@ keep = ["/srv/job/home"]
 # Two jobs never write into the same kept home at once.
 max = { xoa-6g-2cpu-disk-kvm = 1, xoa-3g-2cpu-disk-docker = 1 }
 
-# A release, on main's runs alone: its draft, the signed build and publishing it. It keeps nothing, so no branch leaves
-# in a home what the release builds with.
+# A release, on main's runs alone: its draft, the signed build and publishing it. Its home is its own volume, which no
+# branch's job mounts: Kotlin's toolchain writes its cache there, and the job's filesystem is otherwise read-only.
 [profiles.prod]
 branches = ["main"]
 tools = [
@@ -40,7 +40,7 @@ tools = [
   "gh",
   "jq",
 ]
-keep = []
+keep = ["/srv/job/home"]
 
 # arm64's machines lack the JDK and the SDK's tools.
 [labels.arm64]
