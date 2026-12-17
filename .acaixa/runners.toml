@@ -92,7 +92,7 @@ branches = ["main"]
 signature = "acaixa-sig-v1:XMhArMbiIz-YcehkI22QNPivXud3IPbMmDOwXDbqB0k.EE1d7nWh5orz-hb9LIxIPLZH0mOBUr6yahTdtr_sSd8sXhE9JOHeaY1tJEf6mU7A03qK4HfeV3k5j8goHrojCw"
 
 # The agent's GitHub in this repository, as the App xoa-obradoiro: code, PRs and issues, and Actions to read; no
-# workflows. Its permissions changed (Actions to read): Javi signs it again, and the `signature` goes beside its fields.
+# workflows.
 [credentials.github]
 secret = "agents-app"
 kind = "github-app"
@@ -103,6 +103,7 @@ repositories = ["marc2d"]
 permissions = { actions = "read", contents = "write", issues = "write", pull_requests = "write" }
 placeholder = "ghs_agent_placeholder"
 branches = ["main"]
+signature = "acaixa-sig-v1:XMhArMbiIz-YcehkI22QNPivXud3IPbMmDOwXDbqB0k.pAWHs-NOfAolZuz2yaOdFA-_tcmj5CVZ9vPfiBR8EraVz9Dal3ReOx793mhFMdgPdQrTF8BTkRGQxbFMH3wlBA"
 
 # xoa-obradoiro, read-only: the role and the rules the agent works by.
 [credentials.obradoiro]
