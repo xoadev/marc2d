@@ -25,7 +25,7 @@ env = { ANDROID_HOME = "{tree:android-sdk}", UV_PYTHON_DOWNLOADS = "never" }
 # Kotlin's toolchain, Gradle's and uv's caches.
 keep = ["/srv/job/home"]
 # Two jobs never write into the same kept home at once.
-max = { xoa-6g-2cpu-disk-kvm = 1, xoa-3g-2cpu-disk-docker = 1, xoa-3g-2cpu-agent = 1 }
+max = { xoa-6g-2cpu-disk-kvm = 1, xoa-3g-2cpu-disk-docker = 1 }
 
 # A release, on main's runs alone: its draft, the signed build and publishing it. Its home is its own volume, which no
 # branch's job mounts: Kotlin's toolchain writes its cache there, and the job's filesystem is otherwise read-only.
@@ -45,12 +45,11 @@ keep = ["/srv/job/home"]
 network = { allow = ["fulcio.sigstore.dev", "rekor.sigstore.dev", "tuf-repo-cdn.sigstore.dev"] }
 
 # The agent on the obradoiro (.github/workflows/agent.yml): the integration and the lints, never the app's build, so
-# neither the JDK nor the SDK. Its home, where uv and claude-code write, is the profile's own volume, and only main's
-# runs, which agent runs always are, mount it: another branch's job cannot leave in it what a run with the credentials
-# would execute. A profile for some branches cannot narrow the file's network, so it has the file's, which every CI
-# job already reaches; github.com and api.github.com come from the gateway, with the credentials.
+# neither the JDK nor the SDK. It keeps nothing: any branch's agent job would mount a kept home, and could leave in it
+# what main's next run, with the credentials, executes. uv and claude-code write to HOME, which acaixa sets to the
+# job's /tmp/home, a tmpfs gone with the job; only the JVM takes the image's /srv/job/home, and the agent runs none.
+# github.com and api.github.com come from the gateway, with the credentials.
 [profiles.agent]
-branches = ["main"]
 tools = [
   "uv",
   "python-3.14",
@@ -66,8 +65,19 @@ tools = [
   "jq",
   "claude-code",
 ]
-keep = ["/srv/job/home"]
+keep = []
 credentials = []
+network = { only = [
+  "codeload.github.com",
+  "*.actions.githubusercontent.com",
+  "objects.githubusercontent.com",
+  "objects-origin.githubusercontent.com",
+  "github-releases.githubusercontent.com",
+  "release-assets.githubusercontent.com",
+  "*.blob.core.windows.net",
+  "pypi.org",
+  "files.pythonhosted.org",
+] }
 
 # arm64's machines lack the JDK and the SDK's tools.
 [labels.arm64]
