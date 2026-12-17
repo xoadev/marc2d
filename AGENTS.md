@@ -69,10 +69,10 @@ repo.
 
 The agent on the obradoiro works on issues labelled `agent` by the mestre or Javi
 (`.github/workflows/agent.yml`). It works on the integration, the documents and the lints:
-`make integration-check` and `make files-lint`. Its runner has no JDK, no Android SDK and no Docker
-(`[profiles.agent]` in `.acaixa/runners.toml`), so it does not build or test the app, nor run
-hassfest. A change to `app/` is left to CI, and the pull request says so. It reaches no device:
-a panel gets a change through a release, which Home Assistant installs.
+`make integration-lint integration-test files-lint`. Its runner has no JDK, no Android SDK and no
+Docker (`[profiles.agent]` in `.acaixa/runners.toml`), so it does not build or test the app, nor run
+hassfest. A change to `app/` is left to CI, and the pull request says so. It reaches no device: a
+panel gets a change through a release, which Home Assistant installs.
 
 ## Libraries
 

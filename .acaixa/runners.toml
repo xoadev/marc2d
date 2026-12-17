@@ -45,8 +45,9 @@ keep = ["/srv/job/home"]
 network = { allow = ["fulcio.sigstore.dev", "rekor.sigstore.dev", "tuf-repo-cdn.sigstore.dev"] }
 
 # The agent on the obradoiro (.github/workflows/agent.yml): the integration and the lints, never the app's build, so
-# neither the JDK nor the SDK. Its home is its own volume, for uv's cache; github.com and api.github.com come from the
-# gateway, with the credentials.
+# neither the JDK nor the SDK. It keeps nothing: any branch's agent job would mount a kept home, and could leave in it
+# what main's next run, with the credentials, executes. github.com and api.github.com come from the gateway, with the
+# credentials.
 [profiles.agent]
 tools = [
   "uv",
@@ -63,7 +64,7 @@ tools = [
   "jq",
   "claude-code",
 ]
-keep = ["/srv/job/home"]
+keep = []
 credentials = []
 network = { only = [
   "codeload.github.com",
