@@ -41,9 +41,9 @@ tools = [
   "jq",
 ]
 keep = ["/srv/job/home"]
-# The signing keystore, delivered by acaixa to /run/acaixa/secrets/<name> once the job proves with its OIDC token that it
-# is a run of main.
-secrets = ["SIGNING_KEYSTORE", "SIGNING_STORE_PASSWORD", "SIGNING_KEY_ALIAS", "SIGNING_KEY_PASSWORD"]
+# The signing keystore and its passwords, which acaixa's central gateway keeps and delivers to /run/acaixa/secrets/<name>
+# once the job proves with its OIDC token that it is a run of main.
+secrets = ["marc2d-signing-keystore", "marc2d-signing-store-password", "marc2d-signing-key-alias", "marc2d-signing-key-password"]
 # Sigstore's public instance, which signs a public repository's attestations of the published APK.
 network = { allow = ["fulcio.sigstore.dev", "rekor.sigstore.dev", "tuf-repo-cdn.sigstore.dev"] }
 
