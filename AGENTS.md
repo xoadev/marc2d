@@ -2,10 +2,11 @@
 
 marc2d is an Android app that turns a phone fixed to the wall into the console of the house. It
 connects to Home Assistant and the intercoms, and exposes their functions. It is not the control
-hub: anything that is house logic belongs in Home Assistant. This file is the working contract for
-any agent and for people: XOA's shared rules, which the `xoa` plugin of xoa-agents installs in
-`.claude/rules/xoa/` (`XOA_RULES` in `.claude/settings.json`), and what follows, which is marc2d's
-own. `CLAUDE.md` points here.
+hub: anything that is house logic belongs in Home Assistant.
+
+marc2d is a project on the obradoiro: what XOA shares comes from it, through the `xoa` plugin's
+rules (`.claude/rules/xoa/`) and the role of its project agent (xoa-obradoiro's `agents/project`).
+This file says only what is marc2d's. `CLAUDE.md` points here.
 
 ## Documents
 
@@ -23,21 +24,13 @@ own. `CLAUDE.md` points here.
 | `tests/`                    | the integration's tests                             |
 | `plugins/ktlint/`           | our ktlint plugin for Kotlin Toolchain              |
 
-## Work cycle
-
-Spec, change, checks, commit, PR. Nothing is finished until the checks of what you touched are
-green, and CI runs them all. Everything reaches `main` through a PR, from its own branch.
+## Checks
 
 `make help` lists the targets: `make check` is everything CI runs, and each part, `app` and
-`integration`, has its own (`make app-check`). What every XOA Makefile shares, the linters
-included, comes from xoa-base, at the commit the workflows call.
-
-The Makefile only wraps `./kotlin`, `uv`, the linters and Docker. The build uses Kotlin Toolchain:
-do not add Gradle. uv, Python and the linters (ruff, rumdl, typos, shellcheck, shfmt, actionlint,
-zizmor, editorconfig-checker) come with the machine, acaixa's catalog on CI, and nothing in the
-repository pins them; a target says which one is missing. The tests' Python packages are
-pinned in `pyproject.toml` and `uv.lock`: after changing them, run `uv lock`. The integration's
-tests fail below 90% coverage. CI also runs hassfest and the HACS validation.
+`integration`, has its own (`make app-check`, `make integration-check`). The build uses Kotlin
+Toolchain (`./kotlin`): do not add Gradle. The tests' Python packages are pinned in `pyproject.toml`
+and `uv.lock`: after changing them, run `uv lock`. The integration's tests fail below 90% coverage.
+CI also runs hassfest and the HACS validation.
 
 ## App and integration
 
@@ -57,10 +50,16 @@ repo.
 
 - **Kotlin:** tabs, trailing commas and 160 columns at most; the details are in `.editorconfig`.
 - **Package:** all code lives under `dev.xoa.marc2d`.
-- **Commits:** Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`).
 - **ktlint plugin:** test a change in `plugins/ktlint` with a file that breaks the rules: it has to
   fail.
 - **No backward compatibility:** the project has no users, so break whatever needs breaking.
+
+## The agent
+
+Its checks are `make integration-lint integration-test files-lint`. Its runner (`[profiles.agent]`
+in `.acaixa/runners.toml`) has no JDK, no Android SDK and no Docker, so the app's build and tests
+and hassfest are left to CI. It reaches no panel: a change gets there through a release, which Home
+Assistant installs.
 
 ## Libraries
 
@@ -77,6 +76,12 @@ repo.
 Tokens, passwords and the addresses of other installs are kept in the app's private storage, never
 in the repo, logs or tests. Android backups are disabled for this reason: do not re-enable them.
 
+The one exception is the release's signing keystore and its passwords, in
+`secrets/signing.sops.env`, encrypted with SOPS for Javi's key (`.sops.yaml`). `make secrets-lint`
+fails on a value sops did not write, and `make production-secrets` uploads them to the `production`
+environment, where the release reads them. A new keystore means every installed panel has to be
+reinstalled by hand: Android does not take an update signed with another key.
+
 ## Tests
 
 Test against real behavior: the integration's tests run a real Home Assistant, so do not mock its
@@ -86,8 +91,9 @@ flows. Never put real addresses or secrets in tests.
 
 - Always use `adb` with `-s <serial>`: other phones may be connected, including personal ones. Check
   the model before installing anything.
-- In kiosk mode, `am force-stop` does not close the app. To restart it, use
-  `run-as dev.xoa.marc2d kill <pid>`.
+- In kiosk mode, `am force-stop` does not close the app. On a debug build, restart it with
+  `run-as dev.xoa.marc2d kill <pid>`. A release build is not debuggable, so `run-as` fails: reboot
+  the phone (`adb reboot`).
 - Tests against an intercom are done from the direct LAN. Over the Tailscale subnet route the
   traffic leaves with SNAT and the result is not valid.
 - The verified VTO details are in `SPEC.md`: do not change them without checking again against the
