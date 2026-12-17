@@ -24,6 +24,7 @@ jobs:
       check: ci.yml
       runner: '"xoa-1g-1cpu-prod"'
       build-runner: '"xoa-6g-2cpu-disk-amd64-prod"'
-    # The signing keys live in the repository's secrets, its only ones: xoa-base reads only the environment's unless
-    # they are passed on. A secret added to the repository later reaches the build too.
+    # The signing keys are the production environment's (make production-secrets). xoa-base lists them with
+    # toJSON(secrets), which in a called workflow holds only what the caller passes: without this it finds none. The
+    # repository has no secrets of its own, and one added there later would reach the build too.
     secrets: inherit # zizmor: ignore[secrets-inherit] xoa-base declares no secrets to pass one by one
