@@ -70,11 +70,14 @@ app-release-check: ## App: build the release and check R8 kept what native code 
 		|| { echo "R8 renamed com.sun.jna.Pointer.peer: voice would crash the release. Keep it in app/proguard-rules.pro" >&2; exit 1; }; \
 	echo "R8 kept com.sun.jna.Pointer.peer"
 
-# SECRETS holds the environment production's secrets, one file each, SIGNING_KEYSTORE in base64. The version code only
-# has to grow, as the run number does; it starts above 1, what debug builds use.
-release-apk: ## Build the signed APK into release/: needs VERSION, BUILD_NUMBER and SECRETS
+# SECRETS holds the signing secrets, one file each, SIGNING_KEYSTORE in base64: acaixa delivers them to its default on
+# the prod profile's runners. The version code only has to grow, as the run number does; it starts above 1, what debug
+# builds use.
+SECRETS ?= /run/acaixa/secrets
+
+release-apk: ## Build the signed APK into release/: needs VERSION and BUILD_NUMBER, and the signing secrets in SECRETS
 	@test -n "$(VERSION)" -a -n "$(BUILD_NUMBER)" -a -d "$(SECRETS)" \
-		|| { echo "VERSION, BUILD_NUMBER and SECRETS (a folder with the signing secrets) are needed" >&2; exit 1; }
+		|| { echo "VERSION, BUILD_NUMBER and the folder with the signing secrets are needed (SECRETS, $(SECRETS) by default)" >&2; exit 1; }
 	mkdir -p build release
 	cp app/module.yaml build/module.yaml.keep
 	trap 'cp build/module.yaml.keep app/module.yaml; rm -f build/marc2d.jks app/keystore.properties' EXIT; \
