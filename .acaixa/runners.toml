@@ -79,16 +79,43 @@ network = { only = [
   "files.pythonhosted.org",
 ] }
 
-# The agent's credentials: .acaixa/references.toml, signed by Javi with xoa-obradoiro's `make references`.
-# xoadev/marc2d at feat/agent (5115d29d2ecd88d7a7b383c6a17d68c03177155a)
-[credentials.github]
-reference = "acaixa-ref-v1:eyJyZXBvc2l0b3J5IjoieG9hZGV2L21hcmMyZCIsImNyZWRlbnRpYWwiOnsiaG9zdHMiOlsiYXBpLmdpdGh1Yi5jb20iLCJnaXRodWIuY29tIl0sImtpbmQiOiJnaXRodWItYXBwIiwic2VjcmV0IjoiYWdlbnRzLWFwcCIsImhlYWRlciI6bnVsbCwicHJlZml4IjpudWxsLCJzY29wZXMiOm51bGwsInBsYWNlaG9sZGVyIjoiZ2hzX2FnZW50X3BsYWNlaG9sZGVyIiwicGF0aHMiOltdLCJhcHAiOjYyMTQxMTAsIm9yZ2FuaXphdGlvbiI6InhvYWRldiIsInBlcm1pc3Npb25zIjp7ImFjdGlvbnMiOiJ3cml0ZSIsImNvbnRlbnRzIjoid3JpdGUiLCJpc3N1ZXMiOiJ3cml0ZSIsInB1bGxfcmVxdWVzdHMiOiJ3cml0ZSJ9LCJyZXBvc2l0b3JpZXMiOlsibWFyYzJkIl19LCJicmFuY2hlcyI6WyJtYWluIl19.XMhArMbiIz-YcehkI22QNPivXud3IPbMmDOwXDbqB0k.LHx3gvuikW7aozuTCKg-Pq984sbuSYF6zDGETlzlOO2lvef4D2PM_U5b1VFu9G-Ij9EL7JuGdLvE6riH2uO0CQ"
-
-[credentials.obradoiro]
-reference = "acaixa-ref-v1:eyJyZXBvc2l0b3J5IjoieG9hZGV2L21hcmMyZCIsImNyZWRlbnRpYWwiOnsiaG9zdHMiOlsiYXBpLmdpdGh1Yi5jb20iLCJnaXRodWIuY29tIl0sImtpbmQiOiJnaXRodWItYXBwIiwic2VjcmV0IjoiYWdlbnRzLWFwcCIsImhlYWRlciI6bnVsbCwicHJlZml4IjpudWxsLCJzY29wZXMiOm51bGwsInBsYWNlaG9sZGVyIjoiZ2hzX29icmFkb2lyb19yZWFkX3BsYWNlaG9sZGVyIiwicGF0aHMiOltdLCJhcHAiOjYyMTQxMTAsIm9yZ2FuaXphdGlvbiI6InhvYWRldiIsInBlcm1pc3Npb25zIjp7ImNvbnRlbnRzIjoicmVhZCJ9LCJyZXBvc2l0b3JpZXMiOlsieG9hLW9icmFkb2lybyJdfSwiYnJhbmNoZXMiOlsibWFpbiJdfQ.XMhArMbiIz-YcehkI22QNPivXud3IPbMmDOwXDbqB0k.iEcKuQP2667nxdGFNGiyk9wtVlFz9xeD4klMG1xeNSHEeOm9xhjNDFNtaRHVv8zrBLglEFNX63eTNZOU-3GkDQ"
-
+# The agent's credentials, in clear, each signed by Javi as xoa-obradoiro's README says: a change to one breaks
+# its signature, and Javi signs it again.
 [credentials.claude]
-reference = "acaixa-ref-v1:eyJyZXBvc2l0b3J5IjoieG9hZGV2L21hcmMyZCIsImNyZWRlbnRpYWwiOnsiaG9zdHMiOlsiYXBpLmFudGhyb3BpYy5jb20iXSwia2luZCI6ImhlYWRlciIsInNlY3JldCI6ImNsYXVkZS1hZ2VudCIsImhlYWRlciI6IkF1dGhvcml6YXRpb24iLCJwcmVmaXgiOiJCZWFyZXIgIiwic2NvcGVzIjpudWxsLCJwbGFjZWhvbGRlciI6InBsYWNlaG9sZGVyIiwicGF0aHMiOltdfSwiYnJhbmNoZXMiOlsibWFpbiJdfQ.XMhArMbiIz-YcehkI22QNPivXud3IPbMmDOwXDbqB0k.EE1d7nWh5orz-hb9LIxIPLZH0mOBUr6yahTdtr_sSd8sXhE9JOHeaY1tJEf6mU7A03qK4HfeV3k5j8goHrojCw"
+secret = "claude-agent"
+kind = "header"
+hosts = ["api.anthropic.com"]
+header = "Authorization"
+prefix = "Bearer "
+placeholder = "placeholder"
+branches = ["main"]
+signature = "acaixa-sig-v1:XMhArMbiIz-YcehkI22QNPivXud3IPbMmDOwXDbqB0k.EE1d7nWh5orz-hb9LIxIPLZH0mOBUr6yahTdtr_sSd8sXhE9JOHeaY1tJEf6mU7A03qK4HfeV3k5j8goHrojCw"
+
+# The agent's GitHub in this repository, as the App xoa-obradoiro: code, PRs and issues, and Actions to read; no
+# workflows. Its permissions changed (Actions to read): Javi signs it again, and the `signature` goes beside its fields.
+[credentials.github]
+secret = "agents-app"
+kind = "github-app"
+hosts = ["api.github.com", "github.com"]
+app = 6214110
+organization = "xoadev"
+repositories = ["marc2d"]
+permissions = { actions = "read", contents = "write", issues = "write", pull_requests = "write" }
+placeholder = "ghs_agent_placeholder"
+branches = ["main"]
+
+# xoa-obradoiro, read-only: the role and the rules the agent works by.
+[credentials.obradoiro]
+secret = "agents-app"
+kind = "github-app"
+hosts = ["api.github.com", "github.com"]
+app = 6214110
+organization = "xoadev"
+repositories = ["xoa-obradoiro"]
+permissions = { contents = "read" }
+placeholder = "ghs_obradoiro_read_placeholder"
+branches = ["main"]
+signature = "acaixa-sig-v1:XMhArMbiIz-YcehkI22QNPivXud3IPbMmDOwXDbqB0k.iEcKuQP2667nxdGFNGiyk9wtVlFz9xeD4klMG1xeNSHEeOm9xhjNDFNtaRHVv8zrBLglEFNX63eTNZOU-3GkDQ"
 
 # arm64's machines lack the JDK and the SDK's tools.
 [labels.arm64]
