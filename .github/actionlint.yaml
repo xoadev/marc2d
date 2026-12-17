@@ -1,2 +1,2 @@
 self-hosted-runner:
-  labels: [xoa-1g-1cpu, xoa-1g-1cpu-prod, xoa-3g-2cpu-disk-docker, xoa-6g-2cpu-disk-kvm, xoa-6g-2cpu-disk-amd64-prod]
+  labels: [xoa-1g-1cpu, xoa-1g-1cpu-prod, xoa-3g-2cpu-agent, xoa-3g-2cpu-disk-docker, xoa-6g-2cpu-disk-kvm, xoa-6g-2cpu-disk-amd64-prod]

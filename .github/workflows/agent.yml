@@ -1,0 +1,26 @@
+name: agent
+
+# marc2d's agent on the obradoiro: a session on an issue labelled `agent` by xoa-mestre[bot] or Javi, whose work is a
+# pull request. Its credentials are the sealed ones of .acaixa/runners.toml, given only to a run of main's: a pull
+# request's own events get none, so the workflow listens to the two triggers below and nothing else.
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: The issue with the task
+        required: true
+        type: number
+
+permissions: {}
+
+jobs:
+  agent:
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    uses: xoadev/xoa-base/.github/workflows/agent.yml@831039a52d4a892d73e414cd0106844b1b03dbd8 # v0.5.4
+    with:
+      runs-on: xoa-3g-2cpu-agent

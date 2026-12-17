@@ -44,6 +44,39 @@ keep = ["/srv/job/home"]
 # Sigstore's public instance, which signs a public repository's attestations of the published APK.
 network = { allow = ["fulcio.sigstore.dev", "rekor.sigstore.dev", "tuf-repo-cdn.sigstore.dev"] }
 
+# The agent on the obradoiro (.github/workflows/agent.yml): the integration and the lints, never the app's build, so
+# neither the JDK nor the SDK. Its home is its own volume, for uv's cache; github.com and api.github.com come from the
+# gateway, with the credentials.
+[profiles.agent]
+tools = [
+  "uv",
+  "python-3.14",
+  "ruff",
+  "actionlint",
+  "zizmor",
+  "rumdl",
+  "shellcheck",
+  "shfmt",
+  "editorconfig-checker",
+  "typos",
+  "gh",
+  "jq",
+  "claude-code",
+]
+keep = ["/srv/job/home"]
+credentials = []
+network = { only = [
+  "codeload.github.com",
+  "*.actions.githubusercontent.com",
+  "objects.githubusercontent.com",
+  "objects-origin.githubusercontent.com",
+  "github-releases.githubusercontent.com",
+  "release-assets.githubusercontent.com",
+  "*.blob.core.windows.net",
+  "pypi.org",
+  "files.pythonhosted.org",
+] }
+
 # arm64's machines lack the JDK and the SDK's tools.
 [labels.arm64]
 tools = []

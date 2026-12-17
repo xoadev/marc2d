@@ -7,6 +7,9 @@ any agent and for people: XOA's shared rules, which the `xoa` plugin of xoa-agen
 `.claude/rules/xoa/` (`XOA_RULES` in `.claude/settings.json`), and what follows, which is marc2d's
 own. `CLAUDE.md` points here.
 
+marc2d is a project on the obradoiro: its agent takes the role of xoa-obradoiro's `agents/project`,
+which brings everything XOA shares. This file says only what is marc2d's.
+
 ## Documents
 
 - `SPEC.md` is the source of truth for scope, delivery order and decisions. If a change contradicts
@@ -62,6 +65,15 @@ repo.
   fail.
 - **No backward compatibility:** the project has no users, so break whatever needs breaking.
 
+## The agent
+
+The agent on the obradoiro works on issues labelled `agent` by the mestre or Javi
+(`.github/workflows/agent.yml`). It works on the integration, the documents and the lints:
+`make integration-check` and `make files-lint`. Its runner has no JDK, no Android SDK and no Docker
+(`[profiles.agent]` in `.acaixa/runners.toml`), so it does not build or test the app, nor run
+hassfest. A change to `app/` is left to CI, and the pull request says so. It reaches no device:
+a panel gets a change through a release, which Home Assistant installs.
+
 ## Libraries
 
 - All versions go in `libs.versions.toml`, and a library is added when it is first used.
@@ -77,6 +89,12 @@ repo.
 Tokens, passwords and the addresses of other installs are kept in the app's private storage, never
 in the repo, logs or tests. Android backups are disabled for this reason: do not re-enable them.
 
+The one exception is the release's signing keystore and its passwords, in
+`secrets/signing.sops.env`, encrypted with SOPS for Javi's key (`.sops.yaml`). `make secrets-lint`
+fails on a value sops did not write, and `make production-secrets` uploads them to the `production`
+environment, where the release reads them. A new keystore means every installed panel has to be
+reinstalled by hand: Android does not take an update signed with another key.
+
 ## Tests
 
 Test against real behavior: the integration's tests run a real Home Assistant, so do not mock its
@@ -86,8 +104,9 @@ flows. Never put real addresses or secrets in tests.
 
 - Always use `adb` with `-s <serial>`: other phones may be connected, including personal ones. Check
   the model before installing anything.
-- In kiosk mode, `am force-stop` does not close the app. To restart it, use
-  `run-as dev.xoa.marc2d kill <pid>`.
+- In kiosk mode, `am force-stop` does not close the app. On a debug build, restart it with
+  `run-as dev.xoa.marc2d kill <pid>`. A release build is not debuggable, so `run-as` fails: reboot
+  the phone (`adb reboot`).
 - Tests against an intercom are done from the direct LAN. Over the Tailscale subnet route the
   traffic leaves with SNAT and the result is not valid.
 - The verified VTO details are in `SPEC.md`: do not change them without checking again against the
