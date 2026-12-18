@@ -2,11 +2,13 @@ package dev.xoa.marc2d
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.view.TextureView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,6 +17,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,8 +28,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.header
@@ -103,6 +108,13 @@ internal fun CameraView(
 	connection: HaConnection,
 	active: Boolean,
 ) {
+	// Another panel's camera plays from its own stream; if that fails, HA's MJPEG is still there.
+	var streamFailed by remember(camera) { mutableStateOf(false) }
+	val stream = camera.rtsp
+	if (stream != null && !streamFailed) {
+		if (active) RtspCameraView(stream, camera.name) { streamFailed = true }
+		return
+	}
 	var image by remember { mutableStateOf<Bitmap?>(null) }
 	// Only the visible one is downloaded: each stream uses up network and strains the camera.
 	LaunchedEffect(camera, connection, active) {
@@ -115,6 +127,28 @@ internal fun CameraView(
 		} else {
 			Image(current.asImageBitmap(), camera.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
 		}
+	}
+}
+
+@Composable
+private fun RtspCameraView(
+	url: String,
+	name: String,
+	onFail: () -> Unit,
+) {
+	var size by remember(url) { mutableStateOf<IntSize?>(null) }
+	val viewer = remember(url) { RtspViewer(url, onSize = { width, height -> size = IntSize(width, height) }, onFailed = onFail) }
+	DisposableEffect(viewer) {
+		viewer.start()
+		onDispose { viewer.stop() }
+	}
+	Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+		val shown = size
+		AndroidView(
+			factory = { context -> TextureView(context).also(viewer::showOn).apply { contentDescription = name } },
+			modifier = if (shown == null) Modifier.fillMaxSize() else Modifier.aspectRatio(shown.width.toFloat() / shown.height),
+		)
+		if (shown == null) Text("Connecting…", color = Color.Gray, fontSize = 20.sp)
 	}
 }
 

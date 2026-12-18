@@ -127,7 +127,7 @@ async def _options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
     if not is_enabled(entry.options, FEATURE_SPEAKER):
         hub.send(STOP)
     await hass.config_entries.async_reload(entry.entry_id)
-    hub.send(config_event(entry))
+    hub.send(config_event(hass, entry))
 
 
 def _remove_entities_not_made(hass: HomeAssistant, entry: ConfigEntry) -> None:

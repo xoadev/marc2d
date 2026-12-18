@@ -10,6 +10,7 @@ from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 
+from .camera import panel_stream
 from .enrollment import DOMAIN
 from .panel_config import (
     CONF_PHOTOS_SUBFOLDERS,
@@ -34,8 +35,12 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_photos)
 
 
-def config_event(entry: ConfigEntry) -> dict[str, Any]:
-    return {"kind": "config", "config": build_panel_config(entry.options)}
+def config_event(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
+    config = build_panel_config(entry.options)
+    for camera in config["cameras"]:
+        if url := panel_stream(hass, camera["entity"]):
+            camera["rtsp"] = url
+    return {"kind": "config", "config": config}
 
 
 def _own_entry(
@@ -67,7 +72,7 @@ def ws_subscribe(
 
     connection.subscriptions[msg["id"]] = hub.connect(send)
     connection.send_result(msg["id"])
-    send(config_event(entry))
+    send(config_event(hass, entry))
     send(widgets_event(hub))
     send({"kind": "mood", "value": hub.mood})
     send({"kind": "brightness", "level": hub.brightness})

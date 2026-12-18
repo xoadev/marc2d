@@ -162,8 +162,14 @@ copied to it.
 They come from `cameras` in the configuration, with their HA `camera.*` entity, which provides the
 video as MJPEG using the panel's token, with no new credentials. You swipe from one to the next, and
 only the visible one is downloaded. If it has `intercom`, it shows **Talk**, which calls that
-intercom. Another panel will appear here once it publishes its camera and is in HA: talking to it is
-still to be decided.
+intercom.
+
+Another panel's camera, once it publishes it, plays from its own RTSP stream, which the integration
+sends with the camera (`rtsp`, URL and password, as the other secrets reach a panel). Through HA it
+would be MJPEG taken from the stream one picture per key frame, every two seconds. The panel plays
+the video alone, from the home network, and keeps its proportions. If the stream cannot be opened
+or stops, as when that panel has moved to another address until this one's configuration is sent
+again, it falls back to HA's MJPEG. Talking to another panel is still to be decided.
 
 ### Droid
 
