@@ -12,3 +12,6 @@
 
 # Linphone's native core calls back into its Java classes.
 -keep class org.linphone.** { *; }
+
+# LiteRT's native interpreter calls back into its Java classes by name.
+-keep class org.tensorflow.lite.** { *; }
