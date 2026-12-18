@@ -26,6 +26,7 @@ from .enrollment import DOMAIN, async_remove_user
 from .media_player import STOP
 from .panel_config import (
     CONF_ANSWERED_ELSEWHERE,
+    CONF_CAMERAS,
     CONF_DOORBELL,
     FEATURE_CONTACTS,
     FEATURE_SIREN,
@@ -37,6 +38,8 @@ from .panel_config import (
 from .panel_hub import (
     DOORBELL_ANSWERED,
     DOORBELL_RING,
+    KEY_ADDRESS,
+    KEY_CAMERA,
     dial_event,
     doorbell_event,
     get_hub,
@@ -104,6 +107,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     _remove_entities_not_made(hass, entry)
     entry.async_on_unload(entry.add_update_listener(_options_updated))
+    entry.async_on_unload(
+        get_hub(hass, entry.entry_id).add_listener(
+            lambda: _resend_to_watchers(hass, entry), (KEY_ADDRESS,)
+        )
+    )
     _watch_doorbells(hass, entry)
     async_start_widgets(hass, entry, get_hub(hass, entry.entry_id))
     return True
@@ -128,6 +136,20 @@ async def _options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
         hub.send(STOP)
     await hass.config_entries.async_reload(entry.entry_id)
     hub.send(config_event(hass, entry))
+    _resend_to_watchers(hass, entry)
+
+
+@callback
+def _resend_to_watchers(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The panels showing this one's camera play its stream: they need its address and password."""
+    unique_id = f"{entry.entry_id}_{KEY_CAMERA}"
+    camera = er.async_get(hass).async_get_entity_id("camera", DOMAIN, unique_id)
+    if camera is None:
+        return
+    for other in hass.config_entries.async_entries(DOMAIN):
+        cameras = other.options.get(CONF_CAMERAS, [])
+        if other.entry_id != entry.entry_id and any(c.get("entity") == camera for c in cameras):
+            get_hub(hass, other.entry_id).send(config_event(hass, other))
 
 
 def _remove_entities_not_made(hass: HomeAssistant, entry: ConfigEntry) -> None:

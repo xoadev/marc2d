@@ -167,9 +167,10 @@ intercom.
 Another panel's camera, once it publishes it, plays from its own RTSP stream, which the integration
 sends with the camera (`rtsp`, URL and password, as the other secrets reach a panel). Through HA it
 would be MJPEG taken from the stream one picture per key frame, every two seconds. The panel plays
-the video alone, from the home network, and keeps its proportions. If the stream cannot be opened
-or stops, as when that panel has moved to another address until this one's configuration is sent
-again, it falls back to HA's MJPEG. Talking to another panel is still to be decided.
+the video alone, from the home network, and keeps its proportions. If the stream cannot be opened or
+stops, it falls back to HA's MJPEG. When that panel reports a new address, or its camera's password
+changes, HA sends the configuration again to every panel that shows its camera. Talking to another
+panel is still to be decided.
 
 ### Droid
 
