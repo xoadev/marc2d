@@ -40,12 +40,15 @@ network = { allow = ["fulcio.sigstore.dev", "rekor.sigstore.dev", "tuf-repo-cdn.
 # branch's job mounts: Kotlin's toolchain writes its cache there, through the JVM's home, not HOME.
 [profiles.sign]
 branches = ["main"]
+# gh and jq: xoa-base's build checks first that the commit's CI is green.
 tools = [
   "jdk-25",
   "android-platform-37",
   "android-build-tools-37",
   "android-cmdline-tools",
   "android-platform-tools",
+  "gh",
+  "jq",
 ]
 keep = ["/srv/job/home"]
 # The signing keystore and its passwords, which acaixa's central gateway keeps and delivers to /run/acaixa/secrets/<name>
