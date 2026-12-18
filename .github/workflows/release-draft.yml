@@ -11,6 +11,6 @@ jobs:
   draft:
     permissions:
       contents: write # rewrite the draft
-    uses: xoadev/xoa-base/.github/workflows/release-draft.yml@831039a52d4a892d73e414cd0106844b1b03dbd8 # v0.5.4
+    uses: xoadev/xoa-base/.github/workflows/release-draft.yml@60faccde73fb7ae5905a64412b0ec63a1a84aa69 # v0.5.5
     with:
       runner: '"xoa-1g-1cpu-prod"'
