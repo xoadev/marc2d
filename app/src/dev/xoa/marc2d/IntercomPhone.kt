@@ -255,6 +255,25 @@ class IntercomPhone(
 		if (startMedia(intercom).live) talk(intercom) else dial(intercom)
 	}
 
+	/**
+	 * Another panel answers by itself, like a door station: its call opens at once and lasts until either side hangs up.
+	 * The panel's name is the camera's, as nothing else says who is there.
+	 */
+	fun callPanel(
+		name: String,
+		rtsp: String,
+	) {
+		if (activeCall != null || dialing != null || media != null || ringing != null) return
+		lateinit var call: RtspCall
+		call =
+			RtspCall(context, rtsp, soundGain = 1) {
+				main.post { if ((media as? RtspCallMedia)?.call === call) closeCall() }
+			}
+		media = RtspCallMedia(call.apply { start() }).also { it.show(videoView) }
+		media?.answer()
+		show(name, answered = true)
+	}
+
 	fun answer() {
 		ringing?.let {
 			dial(it)
@@ -446,7 +465,7 @@ private class SipCallMedia(
 
 /** The intercom's video, sound and the panel's voice over RTSP. SIP only tells the intercom someone answered or hung up. */
 private class RtspCallMedia(
-	private val call: RtspCall,
+	val call: RtspCall,
 ) : CallMedia {
 	private var surface: Surface? = null
 

@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -76,6 +77,7 @@ class RtspServerTest {
 		audio: AacSource? = null,
 		onSound: (Boolean) -> Unit = {},
 		handshakeTimeout: kotlin.time.Duration = 5.seconds,
+		talk: TalkLine? = null,
 		body: suspend (Int) -> Unit,
 	) = runBlocking {
 		val port = CompletableDeferred<Int>()
@@ -88,6 +90,7 @@ class RtspServerTest {
 				audio = audio,
 				onSound = onSound,
 				handshakeTimeout = handshakeTimeout,
+				talk = talk,
 			)
 		val job = launch(Dispatchers.IO) { server.run(0, port::complete) }
 		try {
@@ -194,6 +197,40 @@ class RtspServerTest {
 		override fun stop() {
 			stops++
 			feeding?.cancel()
+		}
+	}
+
+	/** The called panel: what it hears, and a way to speak and to hang up as the panel would. */
+	private class FakeTalk(
+		private val takesCalls: Boolean = true,
+	) : TalkLine {
+		val heard = java.util.concurrent.CopyOnWriteArrayList<Short>()
+
+		@Volatile var opens = 0
+
+		@Volatile var closes = 0
+
+		@Volatile var send: ((ShortArray) -> Unit)? = null
+
+		@Volatile var hangUp: (() -> Unit)? = null
+
+		override fun open(
+			send: (ShortArray) -> Unit,
+			hangUp: () -> Unit,
+		): Boolean {
+			if (!takesCalls) return false
+			opens++
+			this.send = send
+			this.hangUp = hangUp
+			return true
+		}
+
+		override fun play(samples: ShortArray) {
+			heard += samples.toList()
+		}
+
+		override fun close() {
+			closes++
 		}
 	}
 
@@ -710,6 +747,104 @@ class RtspServerTest {
 		override fun requestKeyFrame() = inner.requestKeyFrame()
 
 		override fun stop() = inner.stop()
+	}
+
+	private fun panelUrl(port: Int) = "rtsp://marc2d:$PASSWORD@127.0.0.1:$port/camera"
+
+	/** One frame of voice, 20 ms at the call's rate, different in each sample so that a shift or a swap shows. */
+	private val voice = ShortArray(TALK_SAMPLE_RATE / VOICE_FRAMES_PER_SECOND) { (it * 37 - 4000).toShort() }
+
+	@Test
+	fun `only whoever asks for the backchannel is offered a call`() {
+		withServer(FakeSource(), talk = FakeTalk()) { port ->
+			RtspClient(port).use { client ->
+				val nonce = client.nonceFromRejection()
+				val watching = client.request("DESCRIBE", nonce = nonce).body
+				assertFalse("a=sendonly" in watching, watching)
+				val calling = client.request("DESCRIBE", headers = listOf("Require: ${RtspSession.BACKCHANNEL}"), nonce = nonce).body
+				assertTrue("a=rtpmap:98 L16/16000" in calling, calling)
+				assertTrue("a=rtpmap:99 L16/16000\r\na=sendonly" in calling, calling)
+			}
+		}
+	}
+
+	@Test
+	fun `a panel that takes no calls offers none`() {
+		withServer(FakeSource()) { port ->
+			val session = withContext(Dispatchers.IO) { RtspSession.open(panelUrl(port)) }
+			assertEquals(null, session.offer.voice)
+			session.close()
+		}
+	}
+
+	@Test
+	fun `a call carries both voices until the caller hangs up`() {
+		val talk = FakeTalk()
+		withServer(FakeSource(), talk = talk) { port ->
+			val session = withContext(Dispatchers.IO) { RtspSession.open(panelUrl(port)) }
+			assertEquals("L16", session.offer.voice?.codec)
+			assertEquals(1, talk.opens)
+			val received = java.util.concurrent.CopyOnWriteArrayList<Short>()
+			val sound = checkNotNull(session.offer.sound)
+			val receiving =
+				CoroutineScope(Dispatchers.IO).launch {
+					session.receive { media, rtp, data ->
+						if (media == RtspMedia.Sound) received += sound.decode(data, rtp.payloadOffset, rtp.payloadLength).toList()
+					}
+				}
+			withContext(Dispatchers.IO) { session.sendVoice(voice) }
+			waitFor { talk.heard.size == voice.size }
+			assertContentEquals(voice.toList(), talk.heard)
+			checkNotNull(talk.send)(voice)
+			waitFor { received.size == voice.size }
+			assertContentEquals(voice.toList(), received)
+
+			withContext(Dispatchers.IO) { session.close() }
+			receiving.join()
+			waitFor { talk.closes == 1 }
+		}
+	}
+
+	@Test
+	fun `the called panel hanging up ends the caller's session`() {
+		val talk = FakeTalk()
+		withServer(FakeSource(), talk = talk) { port ->
+			val session = withContext(Dispatchers.IO) { RtspSession.open(panelUrl(port)) }
+			val receiving = CoroutineScope(Dispatchers.IO).launch { session.receive { _, _, _ -> } }
+			checkNotNull(talk.hangUp)()
+			receiving.join()
+			waitFor { talk.closes == 1 }
+		}
+	}
+
+	@Test
+	fun `a panel already on a call refuses another`() {
+		val talk = FakeTalk()
+		withServer(FakeSource(), talk = talk) { port ->
+			val first = withContext(Dispatchers.IO) { RtspSession.open(panelUrl(port)) }
+			assertFailsWith<java.io.IOException> { withContext(Dispatchers.IO) { RtspSession.open(panelUrl(port)) } }
+			assertEquals(1, talk.opens)
+			first.close()
+		}
+	}
+
+	@Test
+	fun `a panel that cannot take a call refuses it`() {
+		val talk = FakeTalk(takesCalls = false)
+		withServer(FakeSource(), talk = talk) { port ->
+			assertFailsWith<java.io.IOException> { withContext(Dispatchers.IO) { RtspSession.open(panelUrl(port)) } }
+		}
+	}
+
+	@Test
+	fun `watching another panel opens no call`() {
+		val talk = FakeTalk()
+		withServer(FakeSource(), talk = talk) { port ->
+			val session = withContext(Dispatchers.IO) { RtspSession.open(panelUrl(port), backchannel = false) }
+			assertEquals(null, session.offer.voice)
+			assertEquals(0, talk.opens)
+			session.close()
+		}
 	}
 
 	private suspend fun waitFor(condition: () -> Boolean) {

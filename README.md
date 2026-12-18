@@ -20,7 +20,8 @@ On the wall:
   anything else, opening their detail when tapped.
 - **Photos** as a screensaver, from any Home Assistant media source, such as a folder or an Immich
   album, when nobody touches the panel.
-- **Cameras** from Home Assistant in full screen, swiping from one to the next.
+- **Cameras** from Home Assistant in full screen, swiping from one to the next. Another panel's
+  camera plays from its own stream, and **Talk** calls that panel, like a door station.
 - **A droid**, 16×16 pixels, that wanders around the screen and shows what's going on with the color
   of its eye: an alarm, the camera recording, listening, offline or asleep.
 

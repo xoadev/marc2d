@@ -39,6 +39,9 @@ class PanelRuntime(
 	val phone by lazy { IntercomPhone(context) }
 	val line = PhoneLine(context)
 
+	/** Another panel calling this one, through its camera's stream. */
+	val talk by lazy { PanelTalk(context) { phone.call.value != null || line.call.value != null } }
+
 	private val _haStatus = MutableStateFlow<HaStatus>(HaStatus.NotConfigured)
 	val haStatus: StateFlow<HaStatus> = _haStatus.asStateFlow()
 
@@ -178,7 +181,8 @@ class PanelRuntime(
 
 	/** Only one can hold the microphone: a call, from the intercom or the phone line, or the wake phrase, which waits for it to end. */
 	private suspend fun keepListening() {
-		val inCall = combine(phone.call, line.call) { intercom, phoneCall -> intercom != null || phoneCall != null }
+		val inCall =
+			combine(phone.call, line.call, talk.active) { intercom, phoneCall, panel -> intercom != null || phoneCall != null || panel }
 		combine(store.config.map { it.voice }, inCall, ::Pair)
 			.distinctUntilChanged()
 			.collectLatest { (config, inCall) ->
@@ -241,6 +245,7 @@ class PanelRuntime(
 						},
 						audio = if (rtsp.audio) PanelMicrophone(context) else null,
 						onSound = { _cameraSound.value = it },
+						talk = talk,
 					)
 				server.onProblem = { Log.w(TAG, "RTSP client: $it") }
 				withContext(Dispatchers.IO) { server.run(RTSP_PORT) }

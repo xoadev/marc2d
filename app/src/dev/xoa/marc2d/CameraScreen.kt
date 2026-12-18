@@ -48,11 +48,26 @@ private val cameraClient by lazy { HttpClient(OkHttp) }
 private val RETRY = 3.seconds
 private const val BUFFER_BYTES = 16 * 1024
 
+/** Who Talk calls on a camera: its intercom, or the panel the camera belongs to, which answers by itself. */
+sealed interface TalkTo {
+	data class Intercom(
+		val name: String,
+	) : TalkTo
+
+	data class Panel(
+		val name: String,
+		val rtsp: String,
+	) : TalkTo
+}
+
+/** Only another panel's camera comes with its stream: one with an intercom calls the intercom. */
+internal fun talkTo(camera: CameraConfig): TalkTo? = camera.intercom?.let(TalkTo::Intercom) ?: camera.rtsp?.let { TalkTo.Panel(camera.name, it) }
+
 @Composable
 fun CameraScreen(
 	cameras: List<CameraConfig>,
 	connection: HaConnection,
-	onTalk: (String) -> Unit,
+	onTalk: (TalkTo) -> Unit,
 	onClose: () -> Unit,
 	modifier: Modifier = Modifier,
 ) {
@@ -71,11 +86,11 @@ fun CameraScreen(
 					.align(Alignment.TopStart)
 					.padding(24.dp),
 		)
-		current?.intercom?.let { intercom ->
+		current?.let(::talkTo)?.let { target ->
 			PixelButton(
 				icon = PixelIcon.Talk,
 				description = "Talk",
-				onClick = { onTalk(intercom) },
+				onClick = { onTalk(target) },
 				modifier =
 					Modifier
 						.align(Alignment.BottomEnd)

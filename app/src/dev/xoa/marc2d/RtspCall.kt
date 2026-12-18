@@ -21,6 +21,10 @@ import java.nio.ByteBuffer
 class RtspCall(
 	private val context: Context,
 	private val url: String,
+	/** The street is far quieter than another panel, which needs no boost. */
+	private val soundGain: Int = STREET_GAIN,
+	/** When the other side ends the session, as a panel does on hanging up: a VTO's calls end through SIP instead. */
+	private val onEnded: () -> Unit = {},
 ) {
 	@Volatile private var running = true
 
@@ -71,6 +75,7 @@ class RtspCall(
 			} catch (e: IOException) {
 				// Never the URL: it carries the password.
 				Log.w(TAG, "Intercom RTSP not opened: ${e.message}")
+				if (running) onEnded()
 				return
 			}
 		session = opened
@@ -96,6 +101,7 @@ class RtspCall(
 			speaker?.release()
 			speaker = null
 		}
+		if (running) onEnded()
 	}
 
 	private fun play(
@@ -104,7 +110,7 @@ class RtspCall(
 	) {
 		val out = speaker ?: createSpeaker(track.sampleRate).also { speaker = it }
 		// Never blocking: the video comes on the same thread.
-		val louder = amplify(samples, STREET_GAIN)
+		val louder = amplify(samples, soundGain)
 		out.write(louder, 0, louder.size, AudioTrack.WRITE_NON_BLOCKING)
 	}
 

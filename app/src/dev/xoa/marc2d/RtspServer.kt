@@ -14,6 +14,7 @@ import java.net.URISyntaxException
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -48,6 +49,22 @@ interface H264Source {
 	fun stop()
 }
 
+/**
+ * The panel's side of a call from another panel, which reaches it over RTSP: the caller's voice comes in through the
+ * ONVIF backchannel, and the panel's goes out on a track of its own. Called from the connection's threads.
+ */
+interface TalkLine {
+	/** False if the panel cannot take a call now. [send] carries the panel's voice; [hangUp] ends the call from here. */
+	fun open(
+		send: (ShortArray) -> Unit,
+		hangUp: () -> Unit,
+	): Boolean
+
+	fun play(samples: ShortArray)
+
+	fun close()
+}
+
 interface AacSource {
 	/** Throws if it cannot start; [onFailure] reports a stop later on. */
 	suspend fun start(
@@ -76,6 +93,8 @@ class RtspServer(
 	private val onSound: (Boolean) -> Unit = {},
 	/** Past it, a connection without a correct password only takes a place. */
 	private val handshakeTimeout: Duration = HANDSHAKE_TIMEOUT,
+	/** Without it, nobody can call the panel: the stream offers no backchannel. */
+	private val talk: TalkLine? = null,
 ) {
 	private val random = SecureRandom()
 	private val packetizer = H264Packetizer()
@@ -89,6 +108,7 @@ class RtspServer(
 	@Volatile private var audioPacketizer: AacPacketizer? = null
 	private var users = 0
 	private var stopping: Job? = null
+	private val talking = AtomicBoolean(false)
 
 	/** Serves until cancelled. [onListening] gets the real port, as tests ask for 0. */
 	suspend fun run(
@@ -257,6 +277,17 @@ class RtspServer(
 		private var videoChannel = 0
 
 		@Volatile private var soundChannel: Int? = null
+
+		/** A call: the panel's voice goes out on [talkChannel] and the caller's comes in on [voiceChannel]. */
+		@Volatile private var talkChannel: Int? = null
+
+		@Volatile private var voiceChannel: Int? = null
+		private var wantsTalk = false
+
+		@Volatile private var inCall = false
+		private val talkTrack = RtspAudioTrack(RTSP_TALK_TRACK, RTP_TALK_PAYLOAD_TYPE, TALK_CODEC, TALK_SAMPLE_RATE)
+		private val talkWriter = RtpWriter(RTP_TALK_PAYLOAD_TYPE, TALK_SAMPLE_RATE, random.nextInt())
+		private var talkSamples = 0L
 		private var acquired = false
 		private var playing = false
 
@@ -297,6 +328,7 @@ class RtspServer(
 			} finally {
 				synchronized(viewers) { viewers.remove(this) }
 				close()
+				endCall()
 				if (acquired) withContext(NonCancellable) { release(scope) }
 			}
 		}
@@ -342,7 +374,8 @@ class RtspServer(
 				val first = input.read()
 				if (first < 0) return null
 				if (first == INTERLEAVED) {
-					readInterleaved(input) ?: return null
+					val (channel, packet) = readInterleaved(input) ?: return null
+					if (inCall && channel == voiceChannel) hear(packet)
 					continue
 				}
 				input.reset()
@@ -417,7 +450,8 @@ class RtspServer(
 				respond(UNAVAILABLE, cseq)
 				return true
 			}
-			val body = sdp(parameters, audioConfig)
+			wantsTalk = talk != null && request.headers["require"]?.contains(RtspSession.BACKCHANNEL) == true
+			val body = sdp(parameters, audioConfig, talk = wantsTalk)
 			respond(
 				OK,
 				cseq,
@@ -444,14 +478,19 @@ class RtspServer(
 				respond(UNAVAILABLE, cseq)
 				return true
 			}
-			val isSound = request.isForTheSound()
-			if (isSound && audioConfig == null) {
+			val track = request.track()
+			if ((track == RTSP_SOUND_TRACK && audioConfig == null) || (track in TALK_TRACKS && !wantsTalk)) {
 				respond(NOT_FOUND, cseq)
 				return true
 			}
 			// Up to 254: RTCP goes on the channel after it.
-			val channel = interleavedChannel(transport)?.takeIf { it in 0..254 } ?: if (isSound) DEFAULT_SOUND_CHANNEL else 0
-			if (isSound) soundChannel = channel else videoChannel = channel
+			val channel = interleavedChannel(transport)?.takeIf { it in 0..254 } ?: DEFAULT_CHANNELS.getValue(track)
+			when (track) {
+				RTSP_SOUND_TRACK -> soundChannel = channel
+				RTSP_TALK_TRACK -> talkChannel = channel
+				RTSP_VOICE_TRACK -> voiceChannel = channel
+				else -> videoChannel = channel
+			}
 			respond(OK, cseq, listOf("Transport" to "RTP/AVP/TCP;unicast;interleaved=$channel-${channel + 1}", sessionHeader()))
 			return true
 		}
@@ -460,6 +499,10 @@ class RtspServer(
 			if (!acquired) {
 				respond(WRONG_STATE, cseq)
 				return true
+			}
+			if (!inCall && talkChannel != null && voiceChannel != null && !startCall()) {
+				respond(UNAVAILABLE, cseq)
+				return false
 			}
 			respond(OK, cseq, listOf(sessionHeader(), "Range" to "npt=now-"))
 			// From here only the writes tell if the client is gone: not all of them send anything over TCP while playing.
@@ -470,6 +513,46 @@ class RtspServer(
 				source.requestKeyFrame()
 			}
 			return true
+		}
+
+		/** One call at a time, and only if the panel can take it: someone else may be calling, or it may be on another call. */
+		private fun startCall(): Boolean {
+			val line = talk ?: return false
+			if (!talking.compareAndSet(false, true)) return false
+			if (!line.open(send = ::speak, hangUp = ::close)) {
+				talking.set(false)
+				return false
+			}
+			inCall = true
+			return true
+		}
+
+		private fun endCall() {
+			if (!inCall) return
+			inCall = false
+			talk?.close()
+			talking.set(false)
+		}
+
+		private fun hear(packet: ByteArray) {
+			val rtp = RtpPacket.parse(packet, packet.size) ?: return
+			if (rtp.payloadType != RTP_VOICE_PAYLOAD_TYPE) return
+			talk?.play(talkTrack.decode(packet, rtp.payloadOffset, rtp.payloadLength))
+		}
+
+		/** From the microphone's thread, in frames of 20 ms. */
+		private fun speak(samples: ShortArray) {
+			val channel = talkChannel ?: return
+			val packet = talkWriter.packet(talkTrack.encode(samples), talkSamples * MICROS_PER_SECOND / TALK_SAMPLE_RATE, false)
+			talkSamples += samples.size
+			try {
+				synchronized(output) {
+					output.writeInterleaved(channel, packet)
+					output.flush()
+				}
+			} catch (_: IOException) {
+				close()
+			}
 		}
 
 		private suspend fun acquireOrNull(): H264Parameters? {
@@ -543,7 +626,6 @@ class RtspServer(
 
 		// About 4 seconds, counting the frames of both tracks.
 		private const val MAX_QUEUED_FRAMES = 120
-		private const val DEFAULT_SOUND_CHANNEL = 2
 		private const val SESSION_READ_TIMEOUT = 30_000
 		private const val MAX_FAILURES = 3
 		private val FAILURE_DELAY = 1.seconds
@@ -567,10 +649,11 @@ internal class RtspRequest(
 			} catch (_: URISyntaxException) {
 				return false
 			}
-		return path.trimEnd('/') in listOf(RTSP_PATH, "$RTSP_PATH/$RTSP_TRACK", "$RTSP_PATH/$RTSP_SOUND_TRACK")
+		return path.trimEnd('/') in listOf(RTSP_PATH) + ALL_TRACKS.map { "$RTSP_PATH/$it" }
 	}
 
-	fun isForTheSound(): Boolean = uri.trimEnd('/').endsWith("/$RTSP_SOUND_TRACK")
+	/** The video's for the stream itself, as clients that set it up whole ask. */
+	fun track(): String = ALL_TRACKS.firstOrNull { uri.trimEnd('/').endsWith("/$it") } ?: RTSP_TRACK
 }
 
 /** Sizes are bounded: anyone on the network can connect before authenticating. */
@@ -679,6 +762,7 @@ internal fun md5(text: String): String =
 internal fun sdp(
 	parameters: H264Parameters,
 	audio: AacConfig? = null,
+	talk: Boolean = false,
 ): String {
 	val encoder = Base64.getEncoder()
 	val profile =
@@ -711,13 +795,39 @@ internal fun sdp(
 					"a=control:$RTSP_SOUND_TRACK",
 				)
 			}.orEmpty()
-	return (video + sound + "").joinToString("\r\n")
+	// The panel's voice, and the caller's through the ONVIF backchannel: sendonly, as the client sees it.
+	val call =
+		if (talk) {
+			listOf(
+				"m=audio 0 RTP/AVP $RTP_TALK_PAYLOAD_TYPE",
+				"a=rtpmap:$RTP_TALK_PAYLOAD_TYPE $TALK_CODEC/$TALK_SAMPLE_RATE",
+				"a=control:$RTSP_TALK_TRACK",
+				"m=audio 0 RTP/AVP $RTP_VOICE_PAYLOAD_TYPE",
+				"a=rtpmap:$RTP_VOICE_PAYLOAD_TYPE $TALK_CODEC/$TALK_SAMPLE_RATE",
+				"a=sendonly",
+				"a=control:$RTSP_VOICE_TRACK",
+			)
+		} else {
+			emptyList()
+		}
+	return (video + sound + call + "").joinToString("\r\n")
 }
 
 const val RTSP_PORT = 8554
 const val RTSP_PATH = "/camera"
 private const val RTSP_TRACK = "track0"
 private const val RTSP_SOUND_TRACK = "track1"
+private const val RTSP_TALK_TRACK = "track2"
+private const val RTSP_VOICE_TRACK = "track3"
+private val ALL_TRACKS = listOf(RTSP_TRACK, RTSP_SOUND_TRACK, RTSP_TALK_TRACK, RTSP_VOICE_TRACK)
+private val TALK_TRACKS = setOf(RTSP_TALK_TRACK, RTSP_VOICE_TRACK)
+private val DEFAULT_CHANNELS = mapOf(RTSP_TRACK to 0, RTSP_SOUND_TRACK to 2, RTSP_TALK_TRACK to 4, RTSP_VOICE_TRACK to 6)
+
+// Uncompressed: on the home network the bandwidth does not matter, and both sides already handle it.
+internal const val TALK_CODEC = "L16"
+internal const val TALK_SAMPLE_RATE = 16_000
+private const val RTP_TALK_PAYLOAD_TYPE = 98
+private const val RTP_VOICE_PAYLOAD_TYPE = 99
 private const val MAX_REQUEST = 16 * 1024
 internal const val INTERLEAVED = '$'.code
 private const val INTERLEAVED_PREFIX = 4

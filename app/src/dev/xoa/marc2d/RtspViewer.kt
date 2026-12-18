@@ -66,7 +66,7 @@ class RtspViewer(
 	private fun receive() {
 		val opened =
 			try {
-				RtspSession.open(url)
+				RtspSession.open(url, backchannel = false)
 			} catch (e: IOException) {
 				// Never the URL: it carries the password.
 				Log.w(TAG, "Panel camera RTSP not opened, through HA instead: ${e.message}")
