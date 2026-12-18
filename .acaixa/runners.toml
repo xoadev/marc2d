@@ -100,7 +100,7 @@ branches = ["main"]
 signature = "acaixa-sig-v1:XMhArMbiIz-YcehkI22QNPivXud3IPbMmDOwXDbqB0k.EE1d7nWh5orz-hb9LIxIPLZH0mOBUr6yahTdtr_sSd8sXhE9JOHeaY1tJEf6mU7A03qK4HfeV3k5j8goHrojCw"
 
 # The agent's GitHub in this repository, as the App xoa-obradoiro: code, workflows, PRs and issues, and Actions to
-# read. Its signature goes beside its fields once Javi signs it again.
+# read.
 [credentials.github]
 secret = "agents-app"
 kind = "github-app"
