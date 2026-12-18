@@ -42,6 +42,8 @@ For Home Assistant:
 - **Voice commands**, off by default: it listens for a wake phrase, configurable, on the device and
   sends what follows to Assist.
 - **Screen brightness and the droid's state**, set from Home Assistant.
+- **A hunt:** `marc2d.hunt` makes the panel take a picture of the first face or person it sees, for
+  an automation to hand to an LLM. The person detector runs on the phone.
 
 Running it:
 
@@ -160,6 +162,43 @@ clock, open **Settings** and choose **Exit kiosk mode**.
 To reinstall the app on a panel, for example after a new signing key: leave the kiosk, uninstall it,
 install the new APK and make it the device owner again. Then, in Home Assistant, choose
 **Reconfigure** on the panel and scan the new code: it keeps its options and entities.
+
+## A hunt for the door
+
+When the entrance door opens, the panel looks for a person for up to two minutes, and the first
+picture goes to an LLM. Replace the entities with your own:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.entrance_door
+    to: "on"
+actions:
+  - action: marc2d.hunt
+    data:
+      config_entry_id: YOUR_PANEL_ENTRY_ID
+      target: person
+      timeout: 120
+  - wait_for_trigger:
+      - trigger: event
+        event_type: marc2d_hunt
+        event_data:
+          result: found
+    timeout: 130
+    continue_on_timeout: false
+  - action: ai_task.generate_data
+    data:
+      task_name: Who is at the door
+      instructions: Describe the person in the picture in one sentence.
+      attachments:
+        - media_content_id: media-source://image/{{ wait.trigger.event.data.entity_id }}
+          media_content_type: image/jpeg
+    response_variable: answer
+```
+
+`target: face` uses the camera's own face detection instead, which needs the face in view. The
+picture stays in the panel's **Hunt** image until the next one, and `marc2d_hunt` also says when a
+hunt found nothing (`timeout`) or could not look (`failed`).
 
 ## License
 
