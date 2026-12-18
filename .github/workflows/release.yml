@@ -22,4 +22,4 @@ jobs:
       build: release-apk
       check: ci.yml
       runner: '"xoa-1g-1cpu-prod"'
-      build-runner: '"xoa-6g-2cpu-disk-amd64-prod"'
+      build-runner: '"xoa-6g-2cpu-disk-amd64-sign"'
