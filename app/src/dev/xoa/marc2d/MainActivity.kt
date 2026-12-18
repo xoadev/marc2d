@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
 					val intercoms by runtime.phone.status.collectAsState()
 					val call by runtime.phone.call.collectAsState()
 					val phoneCall by runtime.line.call.collectAsState()
+					val panelCall by runtime.talk.active.collectAsState()
 					val sim by runtime.line.sim.collectAsState()
 					val widgets by runtime.widgets.collectAsState()
 					val haMood by runtime.haMood.collectAsState()
@@ -122,7 +123,7 @@ class MainActivity : ComponentActivity() {
 							dark = dark,
 							listening = listening,
 							cameraOn = cameraOn,
-							cameraSound = cameraSound,
+							cameraSound = cameraSound || panelCall,
 							thinking = thinking,
 						)
 					// Only while the droid has nothing to say: an alarm, the camera, a voice command, a warning or a dark room keep
@@ -139,6 +140,7 @@ class MainActivity : ComponentActivity() {
 						when {
 							activeCall != null -> Screen.Call(activeCall)
 							activePhoneCall != null -> Screen.Phone(activePhoneCall)
+							panelCall -> Screen.PanelCall
 							camerasOpen && cameraConnection != null && cameras.isNotEmpty() -> Screen.Cameras(cameraConnection)
 							contactsOpen && callable.isNotEmpty() -> Screen.Contacts
 							scanOpen -> Screen.Scan
@@ -148,7 +150,7 @@ class MainActivity : ComponentActivity() {
 							screensaver -> Screen.Photos
 							else -> Screen.Main
 						}
-					LocalView.current.keepScreenOn = call != null || phoneCall != null || camerasOpen || scanOpen ||
+					LocalView.current.keepScreenOn = call != null || phoneCall != null || panelCall || camerasOpen || scanOpen ||
 						(screen == Screen.Photos && photosConfig?.keepScreenOn == true)
 					when (screen) {
 						is Screen.Call -> {
@@ -175,12 +177,26 @@ class MainActivity : ComponentActivity() {
 							)
 						}
 
+						Screen.PanelCall -> {
+							CallScreen(
+								name = PANEL_CALLER,
+								answered = true,
+								onAnswer = {},
+								onHangUp = runtime.talk::hangUp,
+							)
+						}
+
 						is Screen.Cameras -> {
 							BackHandler { camerasOpen = false }
 							CameraScreen(
 								cameras = cameras,
 								connection = screen.connection,
-								onTalk = runtime.phone::callIntercom,
+								onTalk = { target ->
+									when (target) {
+										is TalkTo.Intercom -> runtime.phone.callIntercom(target.name)
+										is TalkTo.Panel -> runtime.phone.callPanel(target.name, target.rtsp)
+									}
+								},
 								onClose = { camerasOpen = false },
 							)
 						}
@@ -339,6 +355,9 @@ class MainActivity : ComponentActivity() {
 	}
 }
 
+/** A panel's call carries no name: the stream's user is the same for every panel. */
+private const val PANEL_CALLER = "Another panel"
+
 /**
  * What fills the screen: the first that applies, in this order. The intercom comes before the phone line: the door does
  * not wait, and the phone call goes on behind it.
@@ -351,6 +370,9 @@ private sealed interface Screen {
 	data class Phone(
 		val call: PhoneCall,
 	) : Screen
+
+	/** Another panel called this one: it answered by itself. */
+	data object PanelCall : Screen
 
 	data class Cameras(
 		val connection: HaConnection,

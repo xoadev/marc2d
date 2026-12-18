@@ -281,6 +281,16 @@ class RingingCameraTest {
 	}
 }
 
+class TalkToTest {
+	@Test
+	fun `talk calls a camera's intercom, or the panel the camera belongs to`() {
+		val url = "rtsp://marc2d:pw@192.0.2.31:8554/camera"
+		assertEquals(TalkTo.Intercom("Door"), talkTo(CameraConfig("camera.door", "Door", intercom = "Door")))
+		assertEquals(TalkTo.Panel("Hall", url), talkTo(CameraConfig("camera.hall_camera", "Hall", rtsp = url)))
+		assertEquals(null, talkTo(CameraConfig("camera.garden", "Garden")), "HA's other cameras cannot be talked to")
+	}
+}
+
 class SipCallEndTest {
 	@Test
 	fun `an intercom that rang and gave up takes its call screen with it`() {

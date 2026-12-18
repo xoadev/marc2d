@@ -182,8 +182,15 @@ class RtspSession private constructor(
 		private const val KEEP_ALIVE_NANOS = 20_000_000_000L
 		const val BACKCHANNEL = "www.onvif.org/ver20/backchannel"
 
-		/** The URL carries the user and the password. It fails with an [IOException] that never includes the URL. */
-		fun open(url: String): RtspSession {
+		/**
+		 * The URL carries the user and the password. It fails with an [IOException] that never includes the URL. Without
+		 * [backchannel], a panel offers no call: whoever only watches does not open one.
+		 */
+		fun open(
+			url: String,
+			backchannel: Boolean = true,
+		): RtspSession {
+			val require = if (backchannel) listOf("Require" to BACKCHANNEL) else emptyList()
 			val address =
 				try {
 					URI(url)
@@ -201,7 +208,7 @@ class RtspSession private constructor(
 				socket.connect(InetSocketAddress(address.host, port), TIMEOUT_MILLIS)
 				socket.soTimeout = TIMEOUT_MILLIS
 				val requests = RtspRequests(BufferedInputStream(socket.getInputStream()), socket.getOutputStream(), credentials)
-				val described = requests.call("DESCRIBE", urlWithoutCredentials, listOf("Accept" to "application/sdp", "Require" to BACKCHANNEL))
+				val described = requests.call("DESCRIBE", urlWithoutCredentials, listOf("Accept" to "application/sdp") + require)
 				val offer = RtspOffer.from(described.body)
 				val base = described.headers["content-base"] ?: urlWithoutCredentials
 				val channels = mutableMapOf<Int, RtspMedia>()
@@ -213,7 +220,7 @@ class RtspSession private constructor(
 						requests.call(
 							"SETUP",
 							controlUri(base, control),
-							listOf("Transport" to "RTP/AVP/TCP;unicast;interleaved=$next-${next + 1}", "Require" to BACKCHANNEL),
+							listOf("Transport" to "RTP/AVP/TCP;unicast;interleaved=$next-${next + 1}") + require,
 						)
 					if (requests.session == null) {
 						requests.session = setup.headers["session"]?.substringBefore(";")?.trim() ?: throw IOException("No session")
@@ -224,7 +231,7 @@ class RtspSession private constructor(
 					next += 2
 				}
 				if (requests.session == null) throw IOException("Nothing to set up")
-				requests.call("PLAY", base, listOf("Range" to "npt=0.000-", "Require" to BACKCHANNEL))
+				requests.call("PLAY", base, listOf("Range" to "npt=0.000-") + require)
 				// From here on the packets wait as long as they take.
 				socket.soTimeout = 0
 				return RtspSession(socket, requests, base, offer, channels, voiceChannel)
