@@ -70,18 +70,30 @@ app-release-check: ## App: build the release and check R8 kept what native code 
 		|| { echo "R8 renamed com.sun.jna.Pointer.peer: voice would crash the release. Keep it in app/proguard-rules.pro" >&2; exit 1; }; \
 	echo "R8 kept com.sun.jna.Pointer.peer"
 
-# SECRETS holds the environment production's secrets, one file each, SIGNING_KEYSTORE in base64. The version code only
-# has to grow, as the run number does; it starts above 1, what debug builds use.
-release-apk: ## Build the signed APK into release/: needs VERSION, BUILD_NUMBER and SECRETS
+# The signing secrets, one file each, the keystore in base64. acaixa delivers them to /run/acaixa/secrets on the prod
+# profile's runners, named for marc2d; the GitHub environment's, passed as SECRETS, keep their SIGNING_* names until
+# that path is removed. The version code only has to grow, as the run number does; it starts above 1, what debug builds
+# use.
+# `override`: xoa-base passes SECRETS on the command line, empty without an environment, and a plain assignment cannot
+# replace a command-line value.
+ifdef SECRETS
+SIGNING_FILES := SIGNING_KEYSTORE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD
+else
+override SECRETS := /run/acaixa/secrets
+SIGNING_FILES := marc2d-signing-keystore marc2d-signing-store-password marc2d-signing-key-alias marc2d-signing-key-password
+endif
+signing_file = $(SECRETS)/$(word $(1),$(SIGNING_FILES))
+
+release-apk: ## Build the signed APK into release/: needs VERSION and BUILD_NUMBER, and the signing secrets in SECRETS
 	@test -n "$(VERSION)" -a -n "$(BUILD_NUMBER)" -a -d "$(SECRETS)" \
-		|| { echo "VERSION, BUILD_NUMBER and SECRETS (a folder with the signing secrets) are needed" >&2; exit 1; }
+		|| { echo "VERSION, BUILD_NUMBER and the folder with the signing secrets are needed (SECRETS, $(SECRETS) by default)" >&2; exit 1; }
 	mkdir -p build release
 	cp app/module.yaml build/module.yaml.keep
 	trap 'cp build/module.yaml.keep app/module.yaml; rm -f build/marc2d.jks app/keystore.properties' EXIT; \
-	base64 -d "$(SECRETS)/SIGNING_KEYSTORE" > build/marc2d.jks; \
+	base64 -d "$(call signing_file,1)" > build/marc2d.jks; \
 	printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$(CURDIR)/build/marc2d.jks" \
-		"$$(cat "$(SECRETS)/SIGNING_STORE_PASSWORD")" "$$(cat "$(SECRETS)/SIGNING_KEY_ALIAS")" \
-		"$$(cat "$(SECRETS)/SIGNING_KEY_PASSWORD")" > app/keystore.properties; \
+		"$$(cat "$(call signing_file,2)")" "$$(cat "$(call signing_file,3)")" \
+		"$$(cat "$(call signing_file,4)")" > app/keystore.properties; \
 	code=$$((100 + $(BUILD_NUMBER))); \
 	sed -i "s/^    versionName: .*/    versionName: $(VERSION)\n    versionCode: $$code\n    signing:\n      enabled: true/" \
 		app/module.yaml; \

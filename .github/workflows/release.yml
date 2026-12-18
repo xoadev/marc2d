@@ -15,16 +15,11 @@ jobs:
       contents: write # see the draft, its files, publishing it
       actions: read # read the check of the commit
       packages: write # xoa-base's publish job asks for it even with no image: GitHub refuses to start the run with less
-      id-token: write # attest, keyless
+      id-token: write # attest, keyless; and the build job's, with which acaixa's job-started hook asks for the signing files
       attestations: write # store the attestations
-    uses: xoadev/xoa-base/.github/workflows/release.yml@831039a52d4a892d73e414cd0106844b1b03dbd8 # v0.5.4
+    uses: xoadev/xoa-base/.github/workflows/release.yml@60faccde73fb7ae5905a64412b0ec63a1a84aa69 # v0.5.5
     with:
       build: release-apk
-      environment: production
       check: ci.yml
       runner: '"xoa-1g-1cpu-prod"'
       build-runner: '"xoa-6g-2cpu-disk-amd64-prod"'
-    # The signing keys are the production environment's (make production-secrets). xoa-base lists them with
-    # toJSON(secrets), which in a called workflow holds only what the caller passes: without this it finds none. The
-    # repository has no secrets of its own, and one added there later would reach the build too.
-    secrets: inherit # zizmor: ignore[secrets-inherit] xoa-base declares no secrets to pass one by one
