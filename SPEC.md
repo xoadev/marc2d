@@ -169,7 +169,14 @@ sends with the camera (`rtsp`, URL and password, as the other secrets reach a pa
 would be MJPEG taken from the stream one picture per key frame, every two seconds. The panel plays
 the video alone, from the home network, and keeps its proportions. If the stream cannot be opened
 or stops, as when that panel has moved to another address until this one's configuration is sent
-again, it falls back to HA's MJPEG. Talking to another panel is still to be decided.
+again, it falls back to HA's MJPEG. Watching it never opens a call: the viewer does not ask for the
+backchannel.
+
+On another panel's camera, **Talk** calls that panel, as a door station is called: the call opens at
+once, on the call screen, with the video, the other panel's voice and this one's, and it lasts until
+either panel hangs up. It goes over the same RTSP stream, as the VTO's conversation does: the
+caller's voice through the ONVIF backchannel. A panel busy on another call, from an intercom, the
+phone line or another panel, refuses it, and the caller's call ends.
 
 ### Droid
 
@@ -404,6 +411,14 @@ Frigate, which use the same URL: `rtsp://marc2d:<password>@<panel>:8554/camera`.
   ask for TCP.
 - The camera can only have one owner: scanning a QR code takes it, and clients are disconnected and
   retry.
+- **Calls from another panel:** a client that asks for the ONVIF backchannel (`Require:
+  www.onvif.org/ver20/backchannel`) is also offered the panel's voice and a `sendonly` track for its
+  own, both L16 at 16 kHz: uncompressed, as on the home network bandwidth does not matter. Playing
+  them opens a call, one at a time. HA and Frigate do not ask for it and get the stream as before.
+- **Nobody is listened to without knowing:** the call opens at once, so the called panel plays a
+  short tone, shows the call screen with **Hang up** until either side ends it, and the droid shows
+  the microphone. Its voice comes from the call's microphone, with Android's echo cancelling, not
+  from the stream's sound, and the caller's plays on the speaker.
 
 ## Device
 
