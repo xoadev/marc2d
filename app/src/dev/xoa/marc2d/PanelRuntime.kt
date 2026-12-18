@@ -82,7 +82,12 @@ class PanelRuntime(
 	}
 
 	private val _cameraOn = MutableStateFlow(false)
-	val cameraOn: StateFlow<Boolean> = _cameraOn.asStateFlow()
+	private val hunting = MutableStateFlow(false)
+
+	/** Published or hunting: either way, whoever is in front has to see it. */
+	val cameraOn: StateFlow<Boolean> by lazy {
+		combine(_cameraOn, hunting) { published, hunt -> published || hunt }.stateIn(scope, SharingStarted.Eagerly, false)
+	}
 
 	private val _cameraSound = MutableStateFlow(false)
 	val cameraSound: StateFlow<Boolean> = _cameraSound.asStateFlow()
@@ -107,6 +112,8 @@ class PanelRuntime(
 	private val readings = PanelReadings(context)
 	private val link = PanelLink()
 	private val camera = PanelCamera(context)
+	private val hunter = PanelHunter(context)
+	private var huntJob: Job? = null
 	private val presence = LightPresence()
 	private val updater = PanelUpdater(context)
 	private val speaker =
@@ -332,8 +339,34 @@ class PanelRuntime(
 				_widgets.value = command.widgets
 			}
 
+			is HaProtocol.PanelEvent.Hunt -> {
+				startHunt(command)
+			}
+
 			is HaProtocol.PanelEvent.Config -> {}
 		}
+	}
+
+	/** A new hunt replaces the one under way, which HA already stopped waiting for. */
+	private fun startHunt(command: HaProtocol.PanelEvent.Hunt) {
+		huntJob?.cancel()
+		huntJob =
+			scope.launch {
+				Log.i(TAG, "Hunting a ${command.target.label} for ${command.seconds} s")
+				camera.hunting = true
+				hunting.value = true
+				try {
+					val result =
+						hunt(command.seconds.seconds, { Log.w(TAG, "The hunt could not look: ${it.message}") }) {
+							hunter.search(command.target)
+						}
+					Log.i(TAG, "Hunt ended: ${result.label}")
+					link.hunted(result)
+				} finally {
+					camera.hunting = false
+					hunting.value = false
+				}
+			}
 	}
 
 	private suspend fun publishBattery() {

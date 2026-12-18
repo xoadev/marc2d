@@ -26,6 +26,7 @@ from .enrollment import DOMAIN, async_remove_user
 from .media_player import STOP
 from .panel_config import (
     CONF_ANSWERED_ELSEWHERE,
+    CONF_CAMERAS,
     CONF_DOORBELL,
     FEATURE_CONTACTS,
     FEATURE_SIREN,
@@ -37,9 +38,12 @@ from .panel_config import (
 from .panel_hub import (
     DOORBELL_ANSWERED,
     DOORBELL_RING,
+    KEY_ADDRESS,
+    KEY_CAMERA,
     dial_event,
     doorbell_event,
     get_hub,
+    hunt_event,
     remove_hub,
 )
 from .siren import SIREN_OFF
@@ -54,9 +58,26 @@ ATTR_NUMBER = "number"
 CALL_SCHEMA = probatio.Schema(
     {probatio.Required(ATTR_CONFIG_ENTRY_ID): cv.string, probatio.Required(ATTR_NUMBER): cv.string}
 )
+SERVICE_HUNT = "hunt"
+ATTR_TARGET = "target"
+ATTR_TIMEOUT = "timeout"
+HUNT_TARGETS = ["face", "person"]
+HUNT_TIMEOUT = 120
+# Long enough for someone to walk past; short enough that a forgotten hunt lets the camera go.
+HUNT_TIMEOUT_RANGE = (10, 600)
+HUNT_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
+        probatio.Required(ATTR_TARGET): probatio.In(HUNT_TARGETS),
+        probatio.Optional(ATTR_TIMEOUT, default=HUNT_TIMEOUT): probatio.All(
+            probatio.Coerce(int), probatio.Range(*HUNT_TIMEOUT_RANGE)
+        ),
+    }
+)
 PLATFORMS = [
     Platform.BINARY_SENSOR,
     Platform.CAMERA,
+    Platform.IMAGE,
     Platform.MEDIA_PLAYER,
     Platform.NUMBER,
     Platform.SELECT,
@@ -69,15 +90,33 @@ PLATFORMS = [
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_register(hass)
     hass.services.async_register(DOMAIN, SERVICE_CALL, _call, schema=CALL_SCHEMA)
+    hass.services.async_register(DOMAIN, SERVICE_HUNT, _hunt, schema=HUNT_SCHEMA)
     return True
+
+
+def _panel_entry(service: ServiceCall) -> ConfigEntry:
+    entry = service.hass.config_entries.async_get_entry(service.data[ATTR_CONFIG_ENTRY_ID])
+    if entry is None or entry.domain != DOMAIN:
+        raise ServiceValidationError("No marc2d panel has that config_entry_id: choose a panel")
+    return entry
+
+
+@callback
+def _hunt(service: ServiceCall) -> None:
+    """Make a panel take a picture of the first face or person it sees: `marc2d_hunt` says how."""
+    entry = _panel_entry(service)
+    hub = get_hub(service.hass, entry.entry_id)
+    if not hub.online:
+        raise ServiceValidationError(f"{entry.title} is not connected: it cannot hunt now")
+    hub.hunt_target = service.data[ATTR_TARGET]
+    _LOGGER.info("%s: asked to hunt a %s", entry.title, hub.hunt_target)
+    hub.send(hunt_event(hub.hunt_target, service.data[ATTR_TIMEOUT]))
 
 
 @callback
 def _call(service: ServiceCall) -> None:
     """Make a panel call a number, or one of its contacts by name, over its SIM."""
-    entry = service.hass.config_entries.async_get_entry(service.data[ATTR_CONFIG_ENTRY_ID])
-    if entry is None or entry.domain != DOMAIN:
-        raise ServiceValidationError("No marc2d panel has that config_entry_id: choose a panel")
+    entry = _panel_entry(service)
     if not is_enabled(entry.options, FEATURE_CONTACTS):
         raise ServiceValidationError(
             f"{entry.title} has its phone turned off: turn it on in its settings, Phone contacts"
@@ -104,6 +143,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     _remove_entities_not_made(hass, entry)
     entry.async_on_unload(entry.add_update_listener(_options_updated))
+    entry.async_on_unload(
+        get_hub(hass, entry.entry_id).add_listener(
+            lambda: _resend_to_watchers(hass, entry), (KEY_ADDRESS,)
+        )
+    )
     _watch_doorbells(hass, entry)
     async_start_widgets(hass, entry, get_hub(hass, entry.entry_id))
     return True
@@ -128,6 +172,20 @@ async def _options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
         hub.send(STOP)
     await hass.config_entries.async_reload(entry.entry_id)
     hub.send(config_event(hass, entry))
+    _resend_to_watchers(hass, entry)
+
+
+@callback
+def _resend_to_watchers(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The panels showing this one's camera play its stream: they need its address and password."""
+    unique_id = f"{entry.entry_id}_{KEY_CAMERA}"
+    camera = er.async_get(hass).async_get_entity_id("camera", DOMAIN, unique_id)
+    if camera is None:
+        return
+    for other in hass.config_entries.async_entries(DOMAIN):
+        cameras = other.options.get(CONF_CAMERAS, [])
+        if other.entry_id != entry.entry_id and any(c.get("entity") == camera for c in cameras):
+            get_hub(hass, other.entry_id).send(config_event(hass, other))
 
 
 def _remove_entities_not_made(hass: HomeAssistant, entry: ConfigEntry) -> None:

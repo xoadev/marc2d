@@ -46,6 +46,14 @@ class PanelLink {
 		_assist.tryEmit(run)
 	}
 
+	private val _hunted = MutableSharedFlow<HuntResult>(extraBufferCapacity = 1)
+	val hunted: SharedFlow<HuntResult> = _hunted
+
+	/** How a hunt ended: dropped if HA is not connected, as HA would no longer be waiting for it. */
+	fun hunted(result: HuntResult) {
+		_hunted.tryEmit(result)
+	}
+
 	/** Tells the other panels to stop ringing. */
 	fun answer(intercom: String) {
 		_answered.tryEmit(intercom)

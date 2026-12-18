@@ -10,3 +10,25 @@ call:
       example: "Grandma"
       selector:
         text:
+hunt:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: marc2d
+    target:
+      required: true
+      example: "person"
+      selector:
+        select:
+          options:
+            - "face"
+            - "person"
+    timeout:
+      default: 120
+      selector:
+        number:
+          min: 10
+          max: 600
+          unit_of_measurement: s

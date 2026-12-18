@@ -90,8 +90,7 @@ network = { only = [
   "files.pythonhosted.org",
 ] }
 
-# The agent's credentials, in clear, each signed by Javi as xoa-obradoiro's README says: a change to one breaks
-# its signature, and Javi signs it again.
+# Signed by the developer (xoa-obradoiro's README): changing a field breaks its signature.
 [credentials.claude]
 secret = "claude-agent"
 kind = "header"

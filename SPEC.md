@@ -167,10 +167,10 @@ intercom.
 Another panel's camera, once it publishes it, plays from its own RTSP stream, which the integration
 sends with the camera (`rtsp`, URL and password, as the other secrets reach a panel). Through HA it
 would be MJPEG taken from the stream one picture per key frame, every two seconds. The panel plays
-the video alone, from the home network, and keeps its proportions. If the stream cannot be opened
-or stops, as when that panel has moved to another address until this one's configuration is sent
-again, it falls back to HA's MJPEG. Watching it never opens a call: the viewer does not ask for the
-backchannel.
+the video alone, from the home network, and keeps its proportions. If the stream cannot be opened or
+stops, it falls back to HA's MJPEG. When that panel reports a new address, or its camera's password
+changes, HA sends the configuration again to every panel that shows its camera. Watching it never
+opens a call: the viewer does not ask for the backchannel.
 
 On another panel's camera, **Talk** calls that panel, as a door station is called: the call opens at
 once, on the call screen, with the video, the other panel's voice and this one's, and it lasts until
@@ -420,6 +420,27 @@ Frigate, which use the same URL: `rtsp://marc2d:<password>@<panel>:8554/camera`.
   the microphone. Its voice comes from the call's microphone, with Android's echo cancelling, not
   from the stream's sound, and the caller's plays on the speaker.
 
+## Hunt
+
+HA can ask a panel to take a picture of whoever passes in front, for example when the entrance door
+opens, so that an automation hands it to an LLM. The `marc2d.hunt` action names the panel, what to
+look for, `face` or `person`, and how long, `timeout`: 120 seconds unless it says, from 10 to 600.
+
+- **Detection:** `face` uses the camera's own face detection (Camera2's face statistics), with no
+  model. `person` runs EfficientDet-Lite0, COCO's `person` class, on the phone a few frames a
+  second: it also sees someone with their back turned.
+- **One picture:** the first detection takes one JPEG, upright, and the hunt ends. If the time runs
+  out first, it ends with none. A new hunt replaces the one under way.
+- **Seen:** as with the published camera, the screen stays on and the droid shows the Recording
+  state while it hunts.
+- **One camera:** the hunt takes the front camera. The published stream's clients are disconnected,
+  and the stream does not start again until the hunt ends.
+- **To HA:** the panel sends the picture, or that it found nothing, over its own connection
+  (`marc2d/hunt`), so only that panel can set it. HA keeps the picture in `image.*_hunt` and fires
+  `marc2d_hunt` with `result` (`found`, `timeout` or `failed`, when the camera or the detection
+  could not run), `target`, `entity_id` and `device_id`. The picture stays in memory: a restart of
+  HA forgets it.
+
 ## Device
 
 - A Pixel 3a and, later, a Pixel 4a, powered by PoE and running LineageOS. `minSdk` is 35: the 3a
@@ -564,6 +585,10 @@ marc2d does not require a broker or writing YAML. It requires HA 2026.10.
 - Configuration with Jetpack DataStore.
 - Wake phrase with Vosk: it needs no Google services nor training for a new phrase, unlike
   openWakeWord. Its model is downloaded, not committed.
+- Hunting people with LiteRT, 1.4 (TensorFlow Lite), and EfficientDet-Lite0 with its metadata,
+  under Apache 2.0, in the APK's assets: the model is 4.5 MB and a hunt cannot wait for a download.
+  ML Kit and MediaPipe's tasks would bring Google services or much more, and LiteRT 2 depends on
+  Google Play's AI delivery. Faces need no model: the camera detects them.
 - QR codes with CameraX and ZXing core: ML Kit depends on Google services, and CameraX spares us the
   camera lifecycle.
 - RTSP with our own small server and the Android APIs (Camera2, MediaCodec, OpenGL), without

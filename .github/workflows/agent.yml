@@ -1,8 +1,6 @@
 name: agent
 
-# marc2d's agent on the obradoiro: a session on an issue labelled `agent` by xoa-mestre[bot] or Javi, whose work is a
-# pull request. Its credentials are the sealed ones of .acaixa/runners.toml, given only to a run of main's: a pull
-# request's own events get none, so the workflow listens to the two triggers below and nothing else.
+# A pull request's own events get no credentials, so the agent listens to these two triggers alone.
 on:
   issues:
     types: [labeled]

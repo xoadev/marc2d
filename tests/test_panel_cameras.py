@@ -1,5 +1,7 @@
 """Another panel's camera reaches a panel as RTSP, which it plays itself instead of HA's MJPEG."""
 
+import asyncio
+
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -73,3 +75,19 @@ async def test_a_panel_without_an_address_leaves_its_camera_to_ha(
     _, events = await connect_panel(hass, entry, hass_ws_client)
 
     assert "rtsp" not in events[0]["config"]["cameras"][0]
+
+
+async def test_a_panel_that_moves_sends_its_new_stream_to_those_watching(
+    hass, entry, hass_ws_client
+) -> None:
+    hall = await add_hall_panel(hass)
+    cameras = [{"entity": hall_camera(hass, hall), "name": "Hall"}]
+    hass.config_entries.async_update_entry(entry, options={"cameras": cameras})
+    await hass.async_block_till_done()
+    client, _ = await connect_panel(hass, entry, hass_ws_client)
+
+    get_hub(hass, hall.entry_id).report({KEY_ADDRESS: "192.0.2.32"})
+
+    event = (await asyncio.wait_for(client.receive_json(), timeout=5))["event"]
+    assert event["kind"] == "config"
+    assert event["config"]["cameras"][0]["rtsp"].endswith("@192.0.2.32:8554/camera")

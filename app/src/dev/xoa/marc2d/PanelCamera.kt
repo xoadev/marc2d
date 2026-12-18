@@ -36,6 +36,9 @@ class PanelCamera(
 	private val context: Context,
 ) : H264Source {
 	@Volatile private var session: Session? = null
+
+	/** While a hunt has the camera: the stream's clients cannot take it back until it ends. */
+	@Volatile var hunting = false
 	private val power = context.getSystemService(PowerManager::class.java)
 	private val displays = context.getSystemService(DisplayManager::class.java)
 
@@ -76,6 +79,7 @@ class PanelCamera(
 		if (context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
 			throw IOException("No camera permission")
 		}
+		if (hunting) throw IOException("The camera is hunting")
 		// Before waking it: once awake, Android takes a moment to turn back to the panel's rotation.
 		val rotation = if (power.isInteractive) currentRotation() else awakeRotation ?: currentRotation()
 		// A dark screen would hide that the camera is on.
@@ -116,10 +120,7 @@ class PanelCamera(
 
 		suspend fun open(): H264Parameters {
 			val manager = context.getSystemService(CameraManager::class.java)
-			val id =
-				manager.cameraIdList.firstOrNull {
-					manager.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_FRONT
-				} ?: manager.cameraIdList.firstOrNull() ?: throw IOException("No camera")
+			val id = frontCameraId(manager)
 			val fpsRange = fpsRange(manager.getCameraCharacteristics(id))
 			// The camera's frames arrive upright for the phone's natural orientation, which on a Pixel is portrait.
 			val sideways = rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270
@@ -133,9 +134,14 @@ class PanelCamera(
 			codec.start()
 
 			val cameraSurface = onHandler { RotatingRenderer(surface, width, height, rotation, handler, ::fail).also { renderer = it }.cameraSurface }
-			val device = openCamera(manager, id)
+			val device = openCamera(manager, id, executor, ::fail)
 			camera = device
-			capture = createSession(device, cameraSurface)
+			val output =
+				OutputConfiguration(cameraSurface).apply {
+					// A person on the other side should be seen as they are: "auto" would mirror the front camera.
+					mirrorMode = OutputConfiguration.MIRROR_MODE_NONE
+				}
+			capture = createSession(device, listOf(output), executor)
 			capture?.setRepeatingRequest(
 				device.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).run {
 					addTarget(cameraSurface)
@@ -221,70 +227,6 @@ class PanelCamera(
 						continuation.resumeWithException(e)
 					}
 				}
-			}
-
-		@SuppressLint("MissingPermission") // Checked in start.
-		private suspend fun openCamera(
-			manager: CameraManager,
-			id: String,
-		): CameraDevice =
-			suspendCancellableCoroutine { continuation ->
-				manager.openCamera(
-					id,
-					executor,
-					object : CameraDevice.StateCallback() {
-						override fun onOpened(device: CameraDevice) {
-							if (continuation.isActive) continuation.resume(device) else device.close()
-						}
-
-						override fun onDisconnected(device: CameraDevice) {
-							// Another use with more priority took it, such as scanning a QR code.
-							device.close()
-							lost(continuation)
-						}
-
-						override fun onError(
-							device: CameraDevice,
-							error: Int,
-						) {
-							device.close()
-							lost(continuation)
-						}
-
-						private fun lost(continuation: kotlinx.coroutines.CancellableContinuation<CameraDevice>) {
-							val problem = IOException("Camera lost")
-							if (continuation.isActive) continuation.resumeWithException(problem) else fail(problem)
-						}
-					},
-				)
-			}
-
-		private suspend fun createSession(
-			device: CameraDevice,
-			surface: Surface,
-		): CameraCaptureSession =
-			suspendCancellableCoroutine { continuation ->
-				val output =
-					OutputConfiguration(surface).apply {
-						// A person on the other side should be seen as they are: "auto" would mirror the front camera.
-						mirrorMode = OutputConfiguration.MIRROR_MODE_NONE
-					}
-				device.createCaptureSession(
-					SessionConfiguration(
-						SessionConfiguration.SESSION_REGULAR,
-						listOf(output),
-						executor,
-						object : CameraCaptureSession.StateCallback() {
-							override fun onConfigured(session: CameraCaptureSession) {
-								continuation.resume(session)
-							}
-
-							override fun onConfigureFailed(session: CameraCaptureSession) {
-								continuation.resumeWithException(IOException("Camera session failed"))
-							}
-						},
-					),
-				)
 			}
 
 		fun requestKeyFrame() {
