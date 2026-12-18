@@ -16,7 +16,8 @@
       "not_scanned": "The panel has not used the code yet. If it expired, this is a new one."
     },
     "abort": {
-      "already_configured": "This panel already exists: remove it first to add it again.",
+      "already_configured": "This panel already exists: to join it again after reinstalling its app, choose Reconfigure on it.",
+      "rejoined": "The panel has joined again, with its options and entities. Its previous token no longer works.",
       "no_internal_url": "Home Assistant has no internal URL: set one in Settings > System > Network."
     }
   },

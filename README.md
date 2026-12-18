@@ -157,6 +157,10 @@ CI also runs hassfest, the HACS validation and actionlint. The working rules are
 While the app is the device owner, Android will not let you uninstall it. To undo this: tap the
 clock, open **Settings** and choose **Exit kiosk mode**.
 
+To reinstall the app on a panel, for example after a new signing key: leave the kiosk, uninstall it,
+install the new APK and make it the device owner again. Then, in Home Assistant, choose
+**Reconfigure** on the panel and scan the new code: it keeps its options and entities.
+
 ## License
 
 [GPLv3](LICENSE).

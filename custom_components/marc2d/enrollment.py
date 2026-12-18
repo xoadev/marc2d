@@ -12,7 +12,7 @@ from typing import Any
 from aiohttp import web
 
 from homeassistant.auth.const import GROUP_ID_USER
-from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN
+from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN, User
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant, callback
 
@@ -30,12 +30,16 @@ TOKEN_LIFETIME = timedelta(days=3650)
 
 @dataclass
 class Enrollment:
-    """A panel being added: `user_id` is set once it has its token."""
+    """A panel being added or joining again: `user_id` is set once it has its token.
+
+    `rejoining` is the user of a panel already added, which keeps it, with its options and entities.
+    """
 
     panel: str
     code: str
     expires_at: float
     user_id: str | None = None
+    rejoining: str | None = None
 
 
 class EnrollmentRegistry:
@@ -47,9 +51,9 @@ class EnrollmentRegistry:
         self._failures = 0
 
     @callback
-    def start(self, panel: str) -> Enrollment:
+    def start(self, panel: str, rejoining: str | None = None) -> Enrollment:
         code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
-        enrollment = Enrollment(panel, code, time.monotonic() + CODE_LIFETIME)
+        enrollment = Enrollment(panel, code, time.monotonic() + CODE_LIFETIME, rejoining=rejoining)
         self._open[code] = enrollment
         return enrollment
 
@@ -77,10 +81,9 @@ class EnrollmentRegistry:
         self._failures = 0
 
         auth = self._hass.auth
-        # An unprivileged user of its own: removing the panel revokes just its access.
-        user = await auth.async_create_user(
-            f"marc2d {enrollment.panel}", group_ids=[GROUP_ID_USER], local_only=True
-        )
+        user = await self._panel_user(enrollment)
+        if user is None:
+            return None
         refresh_token = await auth.async_create_refresh_token(
             user,
             client_name=DOMAIN,
@@ -89,6 +92,23 @@ class EnrollmentRegistry:
         )
         enrollment.user_id = user.id
         return enrollment, auth.async_create_access_token(refresh_token)
+
+    async def _panel_user(self, enrollment: Enrollment) -> User | None:
+        """The panel's own unprivileged user: removing the panel revokes just its access.
+
+        A panel joining again keeps its user, and the tokens it had are revoked: whoever holds the
+        old one, such as a phone reset or given away, is out.
+        """
+        auth = self._hass.auth
+        if enrollment.rejoining is None:
+            return await auth.async_create_user(
+                f"marc2d {enrollment.panel}", group_ids=[GROUP_ID_USER], local_only=True
+            )
+        user = await auth.async_get_user(enrollment.rejoining)
+        if user is not None:
+            for token in list(user.refresh_tokens.values()):
+                auth.async_remove_refresh_token(token)
+        return user
 
 
 class EnrollView(HomeAssistantView):
