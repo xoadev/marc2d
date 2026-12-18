@@ -25,6 +25,28 @@ class HaProtocolTest {
 	private fun event(body: String) = HaProtocol.parse("""{"id":1,"type":"event","event":$body}""")
 
 	@Test
+	fun `reads a hunt, and ignores one it cannot do`() {
+		assertEquals(
+			HaProtocol.PanelEvent.Hunt(HuntTarget.Person, 120),
+			HaProtocol.panelEvent(event("""{"kind":"hunt","target":"person","seconds":120}""")),
+		)
+		assertNull(HaProtocol.panelEvent(event("""{"kind":"hunt","target":"cat","seconds":120}""")))
+		assertNull(HaProtocol.panelEvent(event("""{"kind":"hunt","target":"face","seconds":0}""")))
+	}
+
+	@Test
+	fun `a hunt's picture goes in base64, and none when it found nothing`() {
+		val found = HaProtocol.parse(HaProtocol.huntResult(7, HuntResult.Found(byteArrayOf(-1, -40, 1))))
+		assertEquals("marc2d/hunt", HaProtocol.type(found))
+		assertEquals("found", found["result"]?.jsonPrimitive?.content)
+		assertEquals("/9gB", found["photo"]?.jsonPrimitive?.content)
+
+		val timeout = HaProtocol.parse(HaProtocol.huntResult(8, HuntResult.Timeout))
+		assertEquals("timeout", timeout["result"]?.jsonPrimitive?.content)
+		assertNull(timeout["photo"])
+	}
+
+	@Test
 	fun `reads the configuration the integration pushes`() {
 		val message =
 			event(

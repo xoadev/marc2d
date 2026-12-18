@@ -81,6 +81,7 @@ class HaClient {
 				coroutineScope {
 					launch { link.values.collect { send(Frame.Text(HaProtocol.panelState(nextId(), it))) } }
 					launch { link.answered.collect { send(Frame.Text(HaProtocol.doorbellAnswered(nextId(), it))) } }
+					launch { link.hunted.collect { send(Frame.Text(HaProtocol.huntResult(nextId(), it))) } }
 					launch { link.assist.collect { startAssist(it, nextId()) } }
 					followConfig(onStatus, onConfig, onPhotos, nextId)
 				}

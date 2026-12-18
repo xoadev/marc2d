@@ -1,5 +1,6 @@
 package dev.xoa.marc2d
 
+import java.util.Base64
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -65,6 +66,11 @@ object HaProtocol {
 		) : PanelEvent {
 			override fun toString(): String = "Dial"
 		}
+
+		data class Hunt(
+			val target: HuntTarget,
+			val seconds: Int,
+		) : PanelEvent
 	}
 
 	sealed interface ConfigResult {
@@ -208,6 +214,17 @@ object HaProtocol {
 			put("intercom", intercom)
 		}.toString()
 
+	fun huntResult(
+		id: Int,
+		result: HuntResult,
+	): String =
+		buildJsonObject {
+			put("id", id)
+			put("type", "marc2d/hunt")
+			put("result", result.label)
+			if (result is HuntResult.Found) put("photo", Base64.getEncoder().encodeToString(result.photo))
+		}.toString()
+
 	fun photos(id: Int): String =
 		buildJsonObject {
 			put("id", id)
@@ -297,6 +314,12 @@ object HaProtocol {
 
 			"widgets" -> {
 				widgets(event)
+			}
+
+			"hunt" -> {
+				val target = HuntTarget.fromLabel(text("target"))
+				val seconds = event["seconds"]?.jsonPrimitive?.intOrNull
+				if (target != null && seconds != null && seconds > 0) PanelEvent.Hunt(target, seconds) else null
 			}
 
 			"dial" -> {
