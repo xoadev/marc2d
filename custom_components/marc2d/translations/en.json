@@ -175,6 +175,24 @@
           "description": "A phone number, or the name of one of the panel's contacts."
         }
       }
+    },
+    "hunt": {
+      "name": "Hunt",
+      "description": "Makes a panel take a picture of the first face or person it sees, in its Hunt image. The marc2d_hunt event says how it ended.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Panel",
+          "description": "The panel that hunts."
+        },
+        "target": {
+          "name": "Target",
+          "description": "A face, which the camera detects itself, or a person, seen whole, also from behind."
+        },
+        "timeout": {
+          "name": "Timeout",
+          "description": "How long it looks before giving up."
+        }
+      }
     }
   }
 }

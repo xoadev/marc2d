@@ -28,6 +28,8 @@ KEY_APP_VERSION = "app_version"
 KEY_UPDATING = "updating"
 # Whether it has a SIM ready to call: a panel need not have one.
 KEY_SIM = "sim"
+# Not reported: the picture of the last hunt, which its image entity follows.
+KEY_HUNT = "hunt"
 
 # What each value must be: the panel has its own user, but these reach entities as they come.
 NUMBER = (int, float)
@@ -68,6 +70,9 @@ class PanelHub:
         self.brightness: float = DEFAULT_BRIGHTNESS
         # The widgets as last rendered: a panel that connects gets them at once.
         self.widgets: list[dict[str, Any]] = []
+        # What the hunt under way looks for, and the picture the last one took.
+        self.hunt_target: str | None = None
+        self.hunt_photo: bytes | None = None
         self._connections: list[Send] = []
         self._listeners: list[tuple[Collection[str], Callable[[], None]]] = []
 
@@ -113,6 +118,14 @@ class PanelHub:
         self._notify(changed.keys())
 
     @callback
+    def hunted(self, photo: bytes | None) -> None:
+        """Keep the hunt's picture, if it took one, and end it."""
+        self.hunt_target = None
+        if photo is not None:
+            self.hunt_photo = photo
+            self._notify((KEY_HUNT,))
+
+    @callback
     def add_listener(
         self, listener: Callable[[], None], keys: Collection[str] = ()
     ) -> Callable[[], None]:
@@ -145,6 +158,10 @@ def doorbell_event(intercom: str, payload: str) -> dict[str, Any]:
 
 def dial_event(number: str) -> dict[str, Any]:
     return {"kind": "dial", "number": number}
+
+
+def hunt_event(target: str, seconds: int) -> dict[str, Any]:
+    return {"kind": "hunt", "target": target, "seconds": seconds}
 
 
 @callback

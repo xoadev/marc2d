@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 from typing import Any
 
 import probatio
@@ -9,6 +11,8 @@ import probatio
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
 from .camera import panel_stream
 from .enrollment import DOMAIN
@@ -20,11 +24,17 @@ from .panel_config import (
     photos_folder,
     photos_option,
 )
-from .panel_hub import DOORBELL_ANSWERED, doorbell_to_all, get_hub
+from .panel_hub import DOORBELL_ANSWERED, KEY_HUNT, doorbell_to_all, get_hub
 from .photos import PhotosUnavailable, photo_urls
 from .widgets import widgets_event
 
 CONF_USER_ID = "user_id"
+EVENT_HUNT = f"{DOMAIN}_hunt"
+HUNT_FOUND = "found"
+HUNT_RESULTS = [HUNT_FOUND, "timeout", "failed"]
+# A 720p JPEG is a few hundred kB: far more is not a picture from the panel.
+MAX_HUNT_PHOTO = 2_000_000
+JPEG_START = b"\xff\xd8"
 
 
 @callback
@@ -33,6 +43,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_state)
     websocket_api.async_register_command(hass, ws_doorbell_answered)
     websocket_api.async_register_command(hass, ws_photos)
+    websocket_api.async_register_command(hass, ws_hunt)
 
 
 def config_event(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
@@ -135,3 +146,53 @@ async def ws_photos(
         connection.send_error(msg["id"], "photos_unavailable", str(err))
         return
     connection.send_result(msg["id"], {"urls": urls})
+
+
+@callback
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): "marc2d/hunt",
+        probatio.Required("result"): probatio.In(HUNT_RESULTS),
+        probatio.Optional("photo"): probatio.All(str, probatio.Length(max=MAX_HUNT_PHOTO)),
+    }
+)
+def ws_hunt(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """How the panel's hunt ended: only the panel itself can give its picture."""
+    if (entry := _own_entry(hass, connection, msg)) is None:
+        return
+    photo = None
+    if msg["result"] == HUNT_FOUND:
+        photo = _jpeg(msg.get("photo"))
+        if photo is None:
+            connection.send_error(msg["id"], "invalid_format", "A hunt that found takes a JPEG")
+            return
+    hub = get_hub(hass, entry.entry_id)
+    target = hub.hunt_target
+    hub.hunted(photo)
+    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    hass.bus.async_fire(
+        EVENT_HUNT,
+        {
+            "result": msg["result"],
+            "target": target,
+            "entity_id": er.async_get(hass).async_get_entity_id(
+                "image", DOMAIN, f"{entry.entry_id}_{KEY_HUNT}"
+            ),
+            "device_id": device.id if device else None,
+        },
+    )
+    connection.send_result(msg["id"])
+
+
+def _jpeg(encoded: str | None) -> bytes | None:
+    if encoded is None:
+        return None
+    try:
+        data = base64.b64decode(encoded, validate=True)
+    except binascii.Error:
+        return None
+    return data if data.startswith(JPEG_START) else None
