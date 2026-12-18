@@ -17,7 +17,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -72,8 +71,7 @@ class MainActivity : ComponentActivity() {
 
 		setContent {
 			MaterialTheme(colorScheme = darkColorScheme()) {
-				// The 4a's camera is a hole in the screen: with the bars hidden, only this keeps the top clear of it.
-				Surface(Modifier.displayCutoutPadding()) {
+				Surface {
 					val connection by runtime.store.connection.collectAsState(initial = null)
 					val haStatus by runtime.haStatus.collectAsState()
 					val intercoms by runtime.phone.status.collectAsState()
