@@ -7,6 +7,7 @@ include .xoa-base/$(XOA_BASE)/lint/markdown.mk
 include .xoa-base/$(XOA_BASE)/lint/python.mk
 include .xoa-base/$(XOA_BASE)/lint/shell.mk
 include .xoa-base/$(XOA_BASE)/lint/actions.mk
+include .xoa-base/$(XOA_BASE)/lint/acaixa.mk
 include .xoa-base/$(XOA_BASE)/lint/editorconfig.mk
 include .xoa-base/$(XOA_BASE)/lint/typos.mk
 .xoa-base/$(XOA_BASE)/%: .xoa-base/$(XOA_BASE)/.fetched ;
@@ -26,7 +27,7 @@ test: app-test integration-test ## Every test: the app's and the integration's, 
 
 format: app-format integration-format md-format shell-format ## Fix the formatting of everything
 
-files-lint: md-lint shell-lint actions-lint editorconfig-lint typos-lint secrets-lint ## Markdown, shell, workflows, .editorconfig, typos, encrypted secrets
+files-lint: md-lint shell-lint actions-lint acaixa-lint editorconfig-lint typos-lint secrets-lint ## Markdown, shell, workflows, acaixa runners, .editorconfig, typos, encrypted secrets
 
 # The repository is public: a value sops did not write would publish the key that signs every panel's updates.
 secrets-lint: ## Every value in secrets/ is encrypted by sops
