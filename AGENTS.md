@@ -76,12 +76,9 @@ Assistant installs.
 Tokens, passwords and the addresses of other installs are kept in the app's private storage, never
 in the repo, logs or tests. Android backups are disabled for this reason: do not re-enable them.
 
-The one exception is the release's signing keystore and its passwords, in
-`secrets/signing.sops.env`, encrypted with SOPS for the developer's key (`.sops.yaml`).
-`make secrets-lint` fails on a value sops did not write. The release reads the signing from acaixa's
-secrets (`[profiles.sign]` in `.acaixa/runners.toml`, delivered to `/run/acaixa/secrets`), not from
-the file above; `make production-secrets` uploads them to the `production` environment, which is
-being retired. A new keystore means every installed panel has to be reinstalled by hand: Android
+The release's signing keystore and its passwords are acaixa's secrets, delivered only to the
+release's build (`[profiles.sign]` in `.acaixa/runners.toml`, in `/run/acaixa/secrets`). A new
+keystore means every installed panel has to be reinstalled by hand: Android
 does not take an update signed with another key.
 
 ## Tests
