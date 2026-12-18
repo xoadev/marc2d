@@ -99,6 +99,8 @@ data class CameraConfig(
 	val name: String,
 	/** The intercom that Talk calls, if this camera can be talked to. */
 	val intercom: String? = null,
+	/** Another panel's camera, played from its RTSP stream: through HA it would be one picture per key frame. */
+	val rtsp: String? = null,
 )
 
 @Serializable

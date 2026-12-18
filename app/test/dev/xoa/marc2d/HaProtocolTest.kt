@@ -48,6 +48,25 @@ class HaProtocolTest {
 	}
 
 	@Test
+	fun `another panel's camera comes with its stream, HA's cameras without one`() {
+		val message =
+			event(
+				"""
+				{"kind":"config","config":{"cameras":[
+					{"entity":"camera.hall_camera","name":"Hall","rtsp":"rtsp://marc2d:pw@192.0.2.31:8554/camera"},
+					{"entity":"camera.door","name":"Door"}
+				]}}
+				""".trimIndent(),
+			)
+
+		val config = assertIs<HaProtocol.PanelEvent.Config>(HaProtocol.panelEvent(message))
+		val (hall, door) = assertIs<HaProtocol.ConfigResult.Ok>(config.result).config.cameras
+
+		assertEquals("rtsp://marc2d:pw@192.0.2.31:8554/camera", hall.rtsp)
+		assertNull(door.rtsp)
+	}
+
+	@Test
 	fun `reads the widgets HA rendered`() {
 		val message =
 			event(

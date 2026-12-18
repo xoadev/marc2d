@@ -143,8 +143,13 @@ class RtspCall(
 	}
 }
 
-/** The access units since the last key frame are kept, so a new surface shows the picture at once. */
-private class VideoDecoder {
+/**
+ * The access units since the last key frame are kept, so a new surface shows the picture at once. [onSize] gets the
+ * picture's size whenever it changes, so that whoever shows it keeps its proportions.
+ */
+internal class VideoDecoder(
+	private val onSize: (width: Int, height: Int) -> Unit = { _, _ -> },
+) {
 	private var codec: MediaCodec? = null
 	private var shownOn: Surface? = null
 	private val sinceKeyFrame = ArrayDeque<ByteArray>()
@@ -184,7 +189,7 @@ private class VideoDecoder {
 				start()
 			}
 		} catch (e: Exception) {
-			Log.w("marc2d", "Intercom video decoder: ${e::class.simpleName}")
+			Log.w("marc2d", "Video decoder: ${e::class.simpleName}")
 			null
 		}
 
@@ -204,16 +209,33 @@ private class VideoDecoder {
 			}
 			while (true) {
 				val out = decoder.dequeueOutputBuffer(info, 0)
-				if (out >= 0) {
-					decoder.releaseOutputBuffer(out, true)
-				} else if (out == MediaCodec.INFO_TRY_AGAIN_LATER) {
-					break
+				when {
+					out >= 0 -> decoder.releaseOutputBuffer(out, true)
+					out == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> reportSize(decoder.outputFormat)
+					out == MediaCodec.INFO_TRY_AGAIN_LATER -> break
 				}
 			}
 		} catch (e: IllegalStateException) {
 			// A surface gone from under it: the next one starts a new decoder.
 			release()
 		}
+	}
+
+	/** The crop, when there is one, is the picture: the rest is the encoder's padding up to whole macroblocks. */
+	private fun reportSize(format: MediaFormat) {
+		val width =
+			if (format.containsKey(KEY_CROP_LEFT)) {
+				format.getInteger(KEY_CROP_RIGHT) - format.getInteger(KEY_CROP_LEFT) + 1
+			} else {
+				format.getInteger(MediaFormat.KEY_WIDTH)
+			}
+		val height =
+			if (format.containsKey(KEY_CROP_TOP)) {
+				format.getInteger(KEY_CROP_BOTTOM) - format.getInteger(KEY_CROP_TOP) + 1
+			} else {
+				format.getInteger(MediaFormat.KEY_HEIGHT)
+			}
+		if (width > 0 && height > 0) onSize(width, height)
 	}
 
 	fun release() {
@@ -234,6 +256,10 @@ private class VideoDecoder {
 		const val MAX_HEIGHT = 1080
 		const val MAX_KEPT = 120
 		const val INPUT_TIMEOUT_US = 10_000L
+		const val KEY_CROP_LEFT = "crop-left"
+		const val KEY_CROP_RIGHT = "crop-right"
+		const val KEY_CROP_TOP = "crop-top"
+		const val KEY_CROP_BOTTOM = "crop-bottom"
 	}
 }
 

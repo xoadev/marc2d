@@ -8,11 +8,13 @@ from urllib.parse import quote
 from homeassistant.components.camera import Camera, CameraEntityFeature
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .enrollment import DOMAIN
 from .entity import PanelEntity
 from .panel_config import RTSP_PATH, RTSP_PORT, RTSP_USER, rtsp_password
-from .panel_hub import KEY_ADDRESS, KEY_CAMERA, PanelHub, get_hub
+from .panel_hub import DATA_HUBS, KEY_ADDRESS, KEY_CAMERA, PanelHub, get_hub
 
 
 def stream_url(address: str, password: str) -> str:
@@ -28,6 +30,21 @@ def panel_address(hub: PanelHub) -> str | None:
         return str(ipaddress.IPv4Address(address))
     except ValueError:
         return None
+
+
+def panel_stream(hass: HomeAssistant, entity_id: str) -> str | None:
+    """The RTSP URL of another panel's camera, so that a panel plays it itself.
+
+    Through HA it would be MJPEG, one picture per key frame: every two seconds.
+    """
+    entity = er.async_get(hass).async_get(entity_id)
+    if entity is None or entity.platform != DOMAIN or entity.domain != "camera":
+        return None
+    entry = hass.config_entries.async_get_entry(entity.config_entry_id or "")
+    hub = hass.data.get(DATA_HUBS, {}).get(entity.config_entry_id)
+    password = rtsp_password(entry.options) if entry else None
+    address = panel_address(hub) if hub else None
+    return stream_url(address, password) if address and password else None
 
 
 async def async_setup_entry(
