@@ -74,10 +74,12 @@ app-release-check: ## App: build the release and check R8 kept what native code 
 # profile's runners, named for marc2d; the GitHub environment's, passed as SECRETS, keep their SIGNING_* names until
 # that path is removed. The version code only has to grow, as the run number does; it starts above 1, what debug builds
 # use.
+# `override`: xoa-base passes SECRETS on the command line, empty without an environment, and a plain assignment cannot
+# replace a command-line value.
 ifdef SECRETS
 SIGNING_FILES := SIGNING_KEYSTORE SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD
 else
-SECRETS := /run/acaixa/secrets
+override SECRETS := /run/acaixa/secrets
 SIGNING_FILES := marc2d-signing-keystore marc2d-signing-store-password marc2d-signing-key-alias marc2d-signing-key-password
 endif
 signing_file = $(SECRETS)/$(word $(1),$(SIGNING_FILES))
