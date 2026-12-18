@@ -551,8 +551,8 @@ file corrupted on the way.
 
 Changing the signing key means uninstalling the app on every panel, which removes its Device Owner,
 its token and the kiosk: the panel then joins again from **Reconfigure**, keeping everything in HA.
-Panels that run a debug build need that once, to move to the signed one. The key is encrypted in
-`secrets/signing.sops.env`.
+Panels that run a debug build need that once, to move to the signed one. The key is one of acaixa's
+secrets, which only the release's build gets.
 
 ## Home Assistant integration
 
