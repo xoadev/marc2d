@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -98,10 +99,12 @@ fun SettingsScreen(
 	}
 	BoxWithConstraints(modifier.fillMaxSize().background(Color.Black)) {
 		val landscape = maxWidth > maxHeight
+		// The 4a's camera is a hole in the screen: the other screens draw under it, black there, but the title would hide.
 		Column(
 			modifier =
 				Modifier
 					.fillMaxSize()
+					.displayCutoutPadding()
 					.verticalScroll(rememberScrollState())
 					.padding(horizontal = 24.dp, vertical = 16.dp),
 			verticalArrangement = Arrangement.spacedBy(16.dp),

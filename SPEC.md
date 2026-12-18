@@ -419,7 +419,8 @@ Frigate, which use the same URL: `rtsp://marc2d:<password>@<panel>:8554/camera`.
   From the configuration you can open the Android settings, and the kiosk comes back on
   return, or leave it completely.
 - The panel follows the phone's orientation and its rotation lock, in portrait or landscape.
-- Nothing is drawn under the front camera when the screen has a hole for it, as the 4a's does.
+- The screens draw under the front camera's hole, as the 4a has, so that no band shows around it.
+  Only the settings screen keeps clear of it, as its title would be hidden.
 - Both screens are OLED: with the screen on, the time shifts a few pixels now and
   then to avoid burning it.
 - LineageOS is installed, among other reasons, to limit battery charging to 80%: always at 100% it
