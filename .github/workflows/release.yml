@@ -17,7 +17,7 @@ jobs:
       packages: write # xoa-base's publish job asks for it even with no image: GitHub refuses to start the run with less
       id-token: write # attest, keyless; and the build job's, with which acaixa's job-started hook asks for the signing files
       attestations: write # store the attestations
-    uses: xoadev/xoa-base/.github/workflows/release.yml@60faccde73fb7ae5905a64412b0ec63a1a84aa69 # v0.5.5
+    uses: xoadev/xoa-base/.github/workflows/release.yml@ce9cf8ac0892c4281da804eea7532c3060a352a3 # v0.5.6
     with:
       build: release-apk
       check: ci.yml
