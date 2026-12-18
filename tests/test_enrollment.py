@@ -4,13 +4,19 @@ from unittest.mock import patch
 
 import pytest
 
-from custom_components.marc2d.enrollment import CODE_LIFETIME, DOMAIN, MAX_FAILURES
-from homeassistant.config_entries import SOURCE_USER
+from custom_components.marc2d.enrollment import (
+    CODE_LIFETIME,
+    DOMAIN,
+    MAX_FAILURES,
+    get_registry,
+)
+from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
 
 URL = "/api/marc2d/enroll"
+OPTIONS = {"contacts": [{"name": "Home", "number": "600000000"}]}
 
 
 @pytest.fixture(autouse=True)
@@ -126,3 +132,66 @@ async def test_duplicate_panel_is_refused(hass, hass_client_no_auth) -> None:
     second = await hass.config_entries.flow.async_configure(second["flow_id"], {"panel": "kitchen"})
     assert second["type"] is FlowResultType.ABORT
     assert second["reason"] == "already_configured"
+
+
+async def panel_client(hass: HomeAssistant, hass_client_no_auth):
+    """The integration and what it depends on, set up before the client freezes HA's routes."""
+    assert await async_setup_component(hass, DOMAIN, {})
+    get_registry(hass)
+    return await hass_client_no_auth()
+
+
+async def add_panel(hass: HomeAssistant, client) -> tuple[ConfigEntry, str]:
+    """A panel added and set up, with the token its app got."""
+    result = await start_flow(hass)
+    body = await (await client.post(URL, json={"code": code_of(result)})).json()
+    created = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    await hass.async_block_till_done()
+    return created["result"], body["token"]
+
+
+async def start_rejoin(hass: HomeAssistant, entry: ConfigEntry):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
+    )
+    assert result["step_id"] == "scan"
+    return result
+
+
+async def test_a_reinstalled_panel_joins_again_keeping_its_entry(hass, hass_client_no_auth) -> None:
+    client = await panel_client(hass, hass_client_no_auth)
+    entry, old_token = await add_panel(hass, client)
+    hass.config_entries.async_update_entry(entry, options=OPTIONS)
+    user_id = entry.data["user_id"]
+
+    result = await start_rejoin(hass, entry)
+    response = await client.post(URL, json={"code": code_of(result)})
+    assert response.status == 200
+    new_token = (await response.json())["token"]
+    done = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+
+    assert done["type"] is FlowResultType.ABORT
+    assert done["reason"] == "rejoined"
+    assert hass.config_entries.async_entries(DOMAIN) == [entry]
+    assert entry.data["user_id"] == user_id
+    assert entry.options == OPTIONS
+    assert hass.auth.async_validate_access_token(new_token).user.id == user_id
+    # Whoever kept the old phone is out.
+    assert hass.auth.async_validate_access_token(old_token) is None
+
+
+async def test_an_abandoned_rejoin_keeps_the_panel(hass, hass_client_no_auth) -> None:
+    client = await panel_client(hass, hass_client_no_auth)
+    entry, old_token = await add_panel(hass, client)
+
+    result = await start_rejoin(hass, entry)
+    hass.config_entries.flow.async_abort(result["flow_id"])
+    await hass.async_block_till_done()
+    assert hass.auth.async_validate_access_token(old_token) is not None
+
+    result = await start_rejoin(hass, entry)
+    new_token = (await (await client.post(URL, json={"code": code_of(result)})).json())["token"]
+    hass.config_entries.flow.async_abort(result["flow_id"])
+    await hass.async_block_till_done()
+    assert await hass.auth.async_get_user(entry.data["user_id"]) is not None
+    assert hass.auth.async_validate_access_token(new_token) is not None

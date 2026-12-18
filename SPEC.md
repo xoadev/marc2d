@@ -513,9 +513,10 @@ showing it in progress and keeps offering it. Android only accepts a newer versi
 same key, and that is the protection: the hash comes from the same release, so it only catches a
 file corrupted on the way.
 
-The signing key cannot be replaced: changing it means uninstalling the app, which removes the Device
-Owner, the enrollment and the kiosk. Keep a copy outside GitHub. Panels that run a debug build need
-that once, to move to the signed one.
+Changing the signing key means uninstalling the app on every panel, which removes its Device Owner,
+its token and the kiosk: the panel then joins again from **Reconfigure**, keeping everything in HA.
+Panels that run a debug build need that once, to move to the signed one. The key is encrypted in
+`secrets/signing.sops.env`.
 
 ## Home Assistant integration
 
@@ -528,6 +529,10 @@ marc2d does not require a broker or writing YAML. It requires HA 2026.10.
   Each panel gets its own unprivileged, local-only user: removing the panel in HA removes that user
   and revokes its access. The endpoint has no authentication, so 10 wrong codes kill every open
   code.
+- **Joining again:** a panel whose app was reinstalled, which loses its token, joins again from
+  **Reconfigure** on its entry: a new QR code, the same way, for the same user. It keeps its
+  options, its entities and its automations, and the user's other tokens are revoked, so a phone
+  reset or given away is out. A rejoin left unfinished removes nothing.
 - **Configuration:** a per-panel form in HA; see [Configuration](#configuration).
 - **Entities and doorbell:** see [Entities](#entities) and [Intercom](#intercom).
 
