@@ -101,8 +101,8 @@ placeholder = "placeholder"
 branches = ["main"]
 signature = "acaixa-sig-v1:XMhArMbiIz-YcehkI22QNPivXud3IPbMmDOwXDbqB0k.EE1d7nWh5orz-hb9LIxIPLZH0mOBUr6yahTdtr_sSd8sXhE9JOHeaY1tJEf6mU7A03qK4HfeV3k5j8goHrojCw"
 
-# The agent's GitHub in this repository, as the App xoa-obradoiro: code, workflows, PRs and issues, and Actions to
-# read.
+# The agent's GitHub in this repository, as the App xoa-obradoiro: code, workflows, PRs and issues, and Actions and
+# its checks and statuses to read.
 [credentials.github]
 secret = "agents-app"
 kind = "github-app"
@@ -110,10 +110,10 @@ hosts = ["api.github.com", "github.com"]
 app = 6214110
 organization = "xoadev"
 repositories = ["marc2d"]
-permissions = { actions = "read", contents = "write", issues = "write", pull_requests = "write", workflows = "write" }
+permissions = { actions = "read", checks = "read", contents = "write", issues = "write", pull_requests = "write", statuses = "read", workflows = "write" }
 placeholder = "ghs_agent_placeholder"
 branches = ["main"]
-signature = "acaixa-sig-v1:XMhArMbiIz-YcehkI22QNPivXud3IPbMmDOwXDbqB0k.9NK3dbUuKhkdyKEA20V_oUz80AGRrXLBVV5d8d-HviQHTdg5QMpAqOjU8lW9OepJ64FmB2HahrhU9Ni1c45lBg"
+signature = "acaixa-sig-v1:XMhArMbiIz-YcehkI22QNPivXud3IPbMmDOwXDbqB0k._4n8uGlZUs9orPGYRjoLAVB4P3Dm5kxCCXRDrTecwHvpgGBwB1UJ_eK_akuusJ1VydTPETbpucQC3MTaxE2ADQ"
 
 # xoa-obradoiro, read-only: the role and the rules the agent works by.
 [credentials.obradoiro]
