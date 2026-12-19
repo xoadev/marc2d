@@ -4,14 +4,11 @@ marc2d is an Android app that turns a phone fixed to the wall into the console o
 connects to Home Assistant and the intercoms, and exposes their functions. It is not the control
 hub: anything that is house logic belongs in Home Assistant.
 
-marc2d is a project on the obradoiro: what XOA shares comes from it, through the `xoa` plugin's
-rules (`.claude/rules/xoa/`) and the role of its project agent (xoa-obradoiro's `agents/project`).
-This file says only what is marc2d's. `CLAUDE.md` points here.
+The project is in testing: it has no users, so break whatever needs breaking.
 
 ## Documents
 
-- `SPEC.md` is the source of truth for scope, delivery order and decisions. If a change contradicts
-  it, update it in the same commit.
+- `SPEC.md` is the source of truth for scope, delivery order and decisions.
 - `DESIGN.md` is the style of the app and the droid: everything visual follows it.
 - `README.md` has the architecture diagram: update it if the pieces or their connections change.
 
@@ -34,7 +31,7 @@ CI also runs hassfest and the HACS validation.
 
 ## App and integration
 
-They change together: the app has no users to keep compatible, so a protocol change goes in one PR,
+They change together: a protocol change goes in one PR,
 with a test on each side. What the panel does is decided in Home Assistant: a new option goes in the
 integration's form, and whenever possible turning it off just leaves it out of the configuration,
 instead of adding logic to the app. Secrets reach a panel only through `marc2d/config/subscribe`,
@@ -52,7 +49,6 @@ repo.
 - **Package:** all code lives under `dev.xoa.marc2d`.
 - **ktlint plugin:** test a change in `plugins/ktlint` with a file that breaks the rules: it has to
   fail.
-- **No backward compatibility:** the project has no users, so break whatever needs breaking.
 
 ## The agent
 
