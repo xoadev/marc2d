@@ -113,6 +113,7 @@ repositories = ["marc2d"]
 permissions = { actions = "read", checks = "read", contents = "write", issues = "write", pull_requests = "write", statuses = "read", workflows = "write" }
 placeholder = "ghs_agent_placeholder"
 branches = ["main"]
+signature = "acaixa-sig-v1:XMhArMbiIz-YcehkI22QNPivXud3IPbMmDOwXDbqB0k._4n8uGlZUs9orPGYRjoLAVB4P3Dm5kxCCXRDrTecwHvpgGBwB1UJ_eK_akuusJ1VydTPETbpucQC3MTaxE2ADQ"
 
 # xoa-obradoiro, read-only: the role and the rules the agent works by.
 [credentials.obradoiro]
