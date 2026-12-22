@@ -2,6 +2,9 @@
   "config": {
     "step": {
       "user": {
+        "title": "What do you want to add?"
+      },
+      "panel": {
         "title": "Add a panel",
         "data": {
           "panel": "Panel name"
@@ -10,15 +13,27 @@
       "scan": {
         "title": "Scan this code on the panel",
         "description": "On the panel, open Settings and tap **Scan QR code**. If it cannot read it, type the address `{url}` and the code `{code}`. The code is valid for 10 minutes and works once. Press Submit when the panel says it is connected."
+      },
+      "mobile": {
+        "title": "Add a phone",
+        "data": {
+          "mobile": "Phone name"
+        }
+      },
+      "scan_mobile": {
+        "title": "Scan this code on the phone",
+        "description": "On the phone, open anel and scan this code. If it cannot read it, type the address `{url}` and the code `{code}`. The code is valid for 10 minutes and works once. Press Submit when the phone says it is waiting. Then choose its buttons in its settings."
       }
     },
     "error": {
-      "not_scanned": "The panel has not used the code yet. If it expired, this is a new one."
+      "not_scanned": "The code has not been used yet. If it expired, this is a new one."
     },
     "abort": {
-      "already_configured": "This panel already exists: to join it again after reinstalling its app, choose Reconfigure on it.",
+      "already_configured": "This already exists: to join a panel again after reinstalling its app, choose Reconfigure on it.",
       "rejoined": "The panel has joined again, with its options and entities. Its previous token no longer works.",
-      "no_internal_url": "Home Assistant has no internal URL: set one in Settings > System > Network."
+      "no_internal_url": "Home Assistant has no internal URL: set one in Settings > System > Network.",
+      "only_panels": "Only a panel can join again: to change a phone, remove it and add it.",
+      "no_external_url": "Home Assistant has no external https URL: set one in Settings > System > Network."
     }
   },
   "options": {
@@ -137,6 +152,15 @@
           "photos_clock": "The time and the date, small, in a corner of the photos.",
           "photos_keep_screen_on": "While the photos show, Android does not turn the screen off: it stays on until the room goes dark or someone touches it. It uses more power and wears the OLED screen sooner."
         }
+      },
+      "buttons": {
+        "title": "Buttons",
+        "data": {
+          "actions": "Actions"
+        },
+        "data_description": {
+          "actions": "The phone shows them in this order."
+        }
       }
     },
     "error": {
@@ -145,6 +169,9 @@
       "folder_not_found": "Home Assistant cannot open this folder. Check that it exists under Media, as a folder of My media or a media-source:// identifier.",
       "no_photos": "There are no photos in this folder. Add some, or include its subfolders.",
       "invalid_number": "One of the numbers is not a phone number: use digits, *, # and a leading +."
+    },
+    "abort": {
+      "no_actions": "The house has no actions yet: add the house's actions first, and an action in it."
     }
   },
   "selector": {
@@ -192,6 +219,62 @@
           "name": "Timeout",
           "description": "How long it looks before giving up."
         }
+      }
+    }
+  },
+  "config_subentries": {
+    "action": {
+      "initiate_flow": {
+        "user": "Add action",
+        "reconfigure": "Change action"
+      },
+      "entry_type": "Action",
+      "step": {
+        "user": {
+          "title": "Add an action",
+          "data": {
+            "name": "Name",
+            "icon": "Icon",
+            "sequence": "What it runs",
+            "confirm_entity": "Entity that confirms it",
+            "confirm_state": "State it should reach",
+            "confirm_seconds": "How long to wait for it",
+            "skip_if_done": "Do nothing if it is already so",
+            "biometric": "Ask for the fingerprint"
+          },
+          "data_description": {
+            "confirm_entity": "The door's sensor, or the lock itself. Without it, the phone only says that the order was sent.",
+            "confirm_state": "As Home Assistant keeps it: on for a door sensor that is open, unlocked for a lock.",
+            "skip_if_done": "A second pulse may close a gate that is already open. Turn it off if the sensor cannot be trusted.",
+            "biometric": "Home Assistant checks it: the phone cannot skip it."
+          }
+        },
+        "reconfigure": {
+          "title": "Change the action",
+          "data": {
+            "name": "Name",
+            "icon": "Icon",
+            "sequence": "What it runs",
+            "confirm_entity": "Entity that confirms it",
+            "confirm_state": "State it should reach",
+            "confirm_seconds": "How long to wait for it",
+            "skip_if_done": "Do nothing if it is already so",
+            "biometric": "Ask for the fingerprint"
+          },
+          "data_description": {
+            "confirm_entity": "The door's sensor, or the lock itself. Without it, the phone only says that the order was sent.",
+            "confirm_state": "As Home Assistant keeps it: on for a door sensor that is open, unlocked for a lock.",
+            "skip_if_done": "A second pulse may close a gate that is already open. Turn it off if the sensor cannot be trusted.",
+            "biometric": "Home Assistant checks it: the phone cannot skip it."
+          }
+        }
+      },
+      "error": {
+        "confirm_incomplete": "Choose both the entity and the state, or neither.",
+        "invalid_sequence": "Home Assistant cannot run this: check what it runs."
+      },
+      "abort": {
+        "reconfigure_successful": "The action has changed."
       }
     }
   }

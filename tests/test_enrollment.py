@@ -26,8 +26,16 @@ async def setup(hass: HomeAssistant, enable_custom_integrations, hass_owner_user
     assert await async_setup_component(hass, "http", {})
 
 
-async def start_flow(hass: HomeAssistant, panel: str = "Kitchen"):
+async def choose_panel(hass: HomeAssistant):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert result["type"] is FlowResultType.MENU
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "panel"}
+    )
+
+
+async def start_flow(hass: HomeAssistant, panel: str = "Kitchen"):
+    result = await choose_panel(hass)
     assert result["type"] is FlowResultType.FORM
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"panel": panel})
     assert result["step_id"] == "scan"
@@ -128,7 +136,7 @@ async def test_duplicate_panel_is_refused(hass, hass_client_no_auth) -> None:
     await hass.config_entries.flow.async_configure(result["flow_id"], {})
     await hass.async_block_till_done()
 
-    second = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    second = await choose_panel(hass)
     second = await hass.config_entries.flow.async_configure(second["flow_id"], {"panel": "kitchen"})
     assert second["type"] is FlowResultType.ABORT
     assert second["reason"] == "already_configured"
