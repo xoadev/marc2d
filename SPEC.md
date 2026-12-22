@@ -587,7 +587,8 @@ any action without a fingerprint.
   already has its guards will do) and whether it asks for the fingerprint, which it does by default.
   It can also have an entity that confirms it and the state it should reach. Then the phone is told
   what the sensor saw and not only that the order was sent, and by default nothing runs if it is
-  already so: a second pulse may close a gate that is open.
+  already so: a second pulse may close a gate that is open. For the same reason, whoever presses
+  while it is still opening, from any phone, gets the answer of the first press.
 - **What reaches the phone** is each action's name, icon, whether it asks for the fingerprint and
   its state in words, with its time. Never what it runs nor its entities.
 - **Enrollment:** the QR code, `marc2d://join`, carries Home Assistant's external URL, which has to
@@ -607,7 +608,9 @@ any action without a fingerprint.
 - **A challenge** lasts 30 seconds and is good for one order. The same order sent again gets the
   first one's answer and runs nothing, so the app can repeat it over another route.
 - **How it ends:** `done`, `already`, `sent` (no sensor), `unconfirmed` (the sensor said nothing in
-  time) or `failed`. Each one fires `marc2d_action`, with the phone, the action and the result.
+  time) or `failed`. The answer comes as soon as the sensor confirms it, and within a minute at
+  most, even if the action goes on after that. Each one fires `marc2d_action`, with the phone, the
+  action and the result.
 - **Removing the phone** in Home Assistant leaves it out at once.
 
 Later: the same orders over Bluetooth, through a panel near the door, for where there is neither

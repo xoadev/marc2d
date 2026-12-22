@@ -27,7 +27,7 @@ from cryptography.hazmat.primitives.serialization import load_der_public_key
 import probatio
 
 from homeassistant.components.http import HomeAssistantView
-from homeassistant.config_entries import ConfigEntry, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import ConfigEntry, ConfigFlowResult, ConfigSubentry, OptionsFlow
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.selector import (
     SelectOptionDict,
@@ -39,7 +39,9 @@ from homeassistant.helpers.selector import (
 from .enrollment import DOMAIN, EnrollmentRegistry
 from .house import (
     CONF_BIOMETRIC,
+    CONF_CONFIRM_ENTITY,
     CONF_KIND,
+    CONF_SKIP_IF_DONE,
     KIND_MOBILE,
     MAX_CONFIRM_SECONDS,
     async_run_action,
@@ -106,6 +108,7 @@ class Orders:
         self._hass = hass
         self._secret = secrets.token_bytes(32)
         self._obeyed: dict[str, tuple[float, str, asyncio.Task[dict[str, Any]]]] = {}
+        self._running: dict[str, asyncio.Task[str]] = {}
 
     def challenge(self) -> str:
         body = f"{time.monotonic() + CHALLENGE_LIFETIME:.3f}-{secrets.token_urlsafe(16)}"
@@ -123,7 +126,7 @@ class Orders:
     async def obey(self, envelope: Mapping[str, Any]) -> dict[str, Any]:
         entry, order, key = self._verified(envelope)
         challenge = order.get("challenge")
-        if not isinstance(challenge, str):
+        if not isinstance(challenge, str) or not challenge.isascii():
             raise Refused("malformed", HTTPStatus.BAD_REQUEST)
         now = time.monotonic()
         self._obeyed = {c: known for c, known in self._obeyed.items() if known[0] > now}
@@ -152,7 +155,7 @@ class Orders:
         entry = next(
             (
                 entry
-                for entry in self._hass.config_entries.async_loaded_entries(DOMAIN)
+                for entry in self._hass.config_entries.async_entries(DOMAIN, include_disabled=False)
                 if entry.data.get(CONF_KIND) == KIND_MOBILE
                 and entry.data[CONF_MOBILE_ID] == order.get("mobile")
             ),
@@ -188,16 +191,32 @@ class Orders:
             raise Refused("not_yours")
         if action.data[CONF_BIOMETRIC] and key != KEY_BIOMETRIC:
             raise Refused("biometric_required")
-        result = await async_run_action(self._hass, action)
+        result = await self._run(action)
         _LOGGER.info("%s: %s, %s", entry.title, action.title, result)
         self._hass.bus.async_fire(
             EVENT_ACTION, {"mobile": entry.title, "action": action.title, "result": result}
         )
         return {"result": result, "button": describe(self._hass, action)}
 
+    async def _run(self, action: ConfigSubentry) -> str:
+        """Until its sensor sees it, a gate that is opening is not open: whoever asks joins in."""
+        if not (action.data.get(CONF_CONFIRM_ENTITY) and action.data[CONF_SKIP_IF_DONE]):
+            return await async_run_action(self._hass, action)
+        action_id = action.subentry_id
+        if (task := self._running.get(action_id)) is None:
+            task = self._hass.async_create_task(async_run_action(self._hass, action))
+            self._running[action_id] = task
+            task.add_done_callback(lambda _: self._running.pop(action_id))
+        return await asyncio.shield(task)
+
 
 async def _body(request: web.Request) -> dict[str, Any]:
-    raw = await request.content.read(MAX_BODY + 1)
+    raw = b""
+    # With bad coverage it comes in pieces.
+    async for piece in request.content.iter_any():
+        raw += piece
+        if len(raw) > MAX_BODY:
+            break
     try:
         body = json.loads(raw) if len(raw) <= MAX_BODY else None
     except ValueError:

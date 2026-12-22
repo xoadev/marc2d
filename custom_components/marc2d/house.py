@@ -75,7 +75,7 @@ def is_panel(entry: ConfigEntry) -> bool:
 def house_actions(hass: HomeAssistant) -> dict[str, ConfigSubentry]:
     return {
         subentry.subentry_id: subentry
-        for entry in hass.config_entries.async_entries(DOMAIN)
+        for entry in hass.config_entries.async_entries(DOMAIN, include_disabled=False)
         if entry.data.get(CONF_KIND) == KIND_HOUSE
         for subentry in entry.subentries.values()
         if subentry.subentry_type == SUBENTRY_ACTION
@@ -111,7 +111,11 @@ def describe(hass: HomeAssistant, action: ConfigSubentry) -> dict[str, Any]:
 
 
 async def async_run_action(hass: HomeAssistant, action: ConfigSubentry) -> str:
-    """Run it and say how it ended, by its sensor if it has one."""
+    """Run it and say how it ended, by its sensor if it has one.
+
+    The answer never waits for what the action does after its sensor confirms it, such as closing
+    again: that goes on by itself.
+    """
     data = action.data
     entity_id = data.get(CONF_CONFIRM_ENTITY)
     expected = data.get(CONF_CONFIRM_STATE)
@@ -119,28 +123,53 @@ async def async_run_action(hass: HomeAssistant, action: ConfigSubentry) -> str:
 
     @callback
     def changed(event: Event[EventStateChangedData]) -> None:
-        if (state := event.data["new_state"]) is not None and state.state == expected:
+        old, new = event.data["old_state"], event.data["new_state"]
+        was_so = old is not None and old.state == expected
+        if new is not None and new.state == expected and not was_so:
             confirmed.set()
 
     if entity_id and data[CONF_SKIP_IF_DONE] and hass.states.is_state(entity_id, expected):
         return RESULT_ALREADY
     # Listening before running: a fast door may say it is open before its action returns.
     stop = async_track_state_change_event(hass, [entity_id] if entity_id else [], changed)
+    seen = hass.async_create_task(confirmed.wait())
+    ran = hass.async_create_task(_run_sequence(hass, action))
     try:
-        sequence = await async_validate_actions_config(hass, cv.SCRIPT_SCHEMA(data[CONF_SEQUENCE]))
-        await Script(hass, sequence, action.title, DOMAIN).async_run(context=Context())
-        if not entity_id:
-            return RESULT_SENT
-        async with asyncio.timeout(data[CONF_CONFIRM_SECONDS]):
-            await confirmed.wait()
+        async with asyncio.timeout(MAX_CONFIRM_SECONDS):
+            await asyncio.wait({ran, seen}, return_when=asyncio.FIRST_COMPLETED)
+            if not confirmed.is_set() and not ran.result():
+                return RESULT_FAILED
+            if not entity_id:
+                return RESULT_SENT
+            async with asyncio.timeout(data[CONF_CONFIRM_SECONDS]):
+                await seen
     except TimeoutError:
-        return RESULT_UNCONFIRMED
-    except (HomeAssistantError, probatio.Invalid) as err:
-        _LOGGER.warning("%s could not run: %s", action.title, err)
-        return RESULT_FAILED
+        return RESULT_UNCONFIRMED if entity_id else RESULT_SENT
     finally:
         stop()
+        seen.cancel()
     return RESULT_DONE
+
+
+async def _run_sequence(hass: HomeAssistant, action: ConfigSubentry) -> bool:
+    script: Script | None = None
+    try:
+        config = cv.SCRIPT_SCHEMA(action.data[CONF_SEQUENCE])
+        sequence = await async_validate_actions_config(hass, config)
+        script = Script(hass, sequence, action.title, DOMAIN)
+        await script.async_run(context=Context())
+    except HomeAssistantError, probatio.Invalid:
+        _LOGGER.warning("%s could not run", action.title, exc_info=True)
+        return False
+    except Exception:
+        # Whatever a device's integration raises: the phone has to know that it did not work.
+        _LOGGER.exception("%s broke while running", action.title)
+        return False
+    finally:
+        # Home Assistant keeps every script until it is unloaded.
+        if script is not None:
+            await script.async_unload()
+    return True
 
 
 ACTION_SCHEMA = probatio.Schema(

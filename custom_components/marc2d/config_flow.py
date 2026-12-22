@@ -79,7 +79,8 @@ class Marc2dConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_menu(step_id="user", menu_options=menu)
 
     async def async_step_house(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        await self.async_set_unique_id(KIND_HOUSE)
+        # With a colon, which no panel's has: a panel may well be called "House".
+        await self.async_set_unique_id(f"{CONF_KIND}:{KIND_HOUSE}")
         self._abort_if_unique_id_configured()
         name = self.hass.config.location_name
         return self.async_create_entry(title=name, data={CONF_KIND: KIND_HOUSE})
@@ -91,7 +92,7 @@ class Marc2dConfigFlow(ConfigFlow, domain=DOMAIN):
                 data_schema=probatio.Schema({probatio.Required(CONF_MOBILE): str}),
             )
         self._panel = user_input[CONF_MOBILE].strip()
-        await self.async_set_unique_id(slugify(f"mobile {self._panel}"))
+        await self.async_set_unique_id(f"{KIND_MOBILE}:{slugify(self._panel)}")
         self._abort_if_unique_id_configured()
         try:
             # A phone leaves home: only an address that works, and is encrypted, everywhere.

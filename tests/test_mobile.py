@@ -16,9 +16,14 @@ from pytest_homeassistant_custom_component.common import (
 
 from custom_components.marc2d.enrollment import DOMAIN, MAX_FAILURES
 from custom_components.marc2d.mobile import CHALLENGE_LIFETIME, EVENT_ACTION
-from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
+from homeassistant.config_entries import (
+    SOURCE_RECONFIGURE,
+    SOURCE_USER,
+    ConfigEntryDisabler,
+)
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.script import DATA_SCRIPTS
 from homeassistant.setup import async_setup_component
 
 URL = "/api/marc2d/mobile"
@@ -314,6 +319,8 @@ async def test_the_two_keys_must_be_different(hass, house, hass_client_no_auth) 
         json.dumps({"payload": "ñ", "signature": ""}).encode(),
         json.dumps({"payload": base64.b64encode(b"[]").decode(), "signature": ""}).encode(),
         json.dumps({"payload": base64.b64encode(b"nope").decode(), "signature": ""}).encode(),
+        b"[" * 4000,
+        json.dumps({"payload": base64.b64encode(b"[" * 2900).decode(), "signature": ""}).encode(),
     ],
 )
 async def test_malformed_orders(hass, house, phone, body) -> None:
@@ -325,6 +332,8 @@ async def test_malformed_signed_orders(hass, house, phone) -> None:
     assert (await phone.order(order="run", action=["x"]))[1] == {"refused": "not_yours"}
     assert (await phone.order(order="dance"))[1] == {"refused": "unknown_order"}
     assert (await phone.send(phone.sign({"key": "device"})))[1] == {"refused": "malformed"}
+    odd = phone.sign({"key": "device", "challenge": "\ud800"})
+    assert (await phone.send(odd))[1] == {"refused": "malformed"}
 
 
 async def test_only_an_encrypted_address_from_outside(hass, house) -> None:
@@ -379,3 +388,87 @@ async def test_an_action_is_changed_keeping_its_place_on_the_phones(hass, house,
     assert result["reason"] == "reconfigure_successful"
     _, body = await phone.order(order="config")
     assert [(b["id"], b["name"]) for b in body["buttons"]] == [(action, "Big gate")]
+
+
+async def test_an_order_that_arrives_in_pieces(hass, house, phone) -> None:
+    envelope = phone.sign(
+        {"challenge": await phone.challenge(), "key": "device", "order": "config"}
+    )
+    raw = json.dumps(envelope).encode()
+
+    async def pieces():
+        yield raw[:50]
+        await asyncio.sleep(0.05)
+        yield raw[50:]
+
+    assert (await phone.client.post(URL, data=pieces())).status == 200
+
+
+async def test_two_presses_while_the_gate_opens_are_one_pulse(hass, house, phone) -> None:
+    calls = gate(hass, opens=False)
+    order = {"order": "run", "action": only_action(house)}
+    presses = asyncio.gather(phone.order("biometric", **order), phone.order("biometric", **order))
+    await asyncio.sleep(0.2)
+    hass.states.async_set(SENSOR, "on")
+    assert [body["result"] for _, body in await presses] == ["done", "done"]
+    assert len(calls) == 1
+
+
+async def test_every_press_counts_if_it_must_not_be_skipped(hass, house, phone) -> None:
+    calls = gate(hass, opens=False)
+    await add_action(hass, house, name="Pulse", skip_if_done=False)
+    pulse = [*house.subentries][1]
+    mobile = next(e for e in hass.config_entries.async_entries(DOMAIN) if e.title == "Pocket")
+    await give(hass, mobile, [pulse])
+    order = {"order": "run", "action": pulse}
+    await asyncio.gather(phone.order("biometric", **order), phone.order("biometric", **order))
+    assert len(calls) == 2
+
+
+async def test_the_answer_does_not_wait_for_what_follows_the_door(hass, house, phone) -> None:
+    gate(hass)
+    await add_action(hass, house, name="Slow", sequence=[*GATE["sequence"], {"delay": 30}])
+    slow = [*house.subentries][1]
+    mobile = next(e for e in hass.config_entries.async_entries(DOMAIN) if e.title == "Pocket")
+    await give(hass, mobile, [slow])
+    async with asyncio.timeout(5):
+        _, body = await phone.order("biometric", order="run", action=slow)
+    assert body["result"] == "done"
+
+
+@pytest.mark.parametrize("error", [TimeoutError, RuntimeError])
+async def test_a_device_that_breaks_fails(hass, house, phone, error) -> None:
+    hass.states.async_set(SENSOR, "off")
+
+    async def broken(_) -> None:
+        raise error("no answer")
+
+    hass.services.async_register("switch", "turn_on", broken)
+    status, body = await phone.order("biometric", order="run", action=only_action(house))
+    assert (status, body["result"]) == (200, "failed")
+
+
+async def test_an_action_leaves_nothing_behind(hass, house, phone) -> None:
+    gate(hass)
+    before = len(hass.data.get(DATA_SCRIPTS, {}))
+    await phone.order("biometric", order="run", action=only_action(house))
+    await hass.async_block_till_done()
+    assert len(hass.data[DATA_SCRIPTS]) == before
+
+
+async def test_a_disabled_house_runs_nothing(hass, house, phone) -> None:
+    calls = gate(hass)
+    action = only_action(house)
+    await hass.config_entries.async_set_disabled_by(house.entry_id, ConfigEntryDisabler.USER)
+    assert (await phone.order(order="config"))[1]["buttons"] == []
+    _, body = await phone.order("biometric", order="run", action=action)
+    assert body == {"refused": "not_yours"}
+    assert not calls
+
+
+async def test_a_panel_may_have_any_name(hass, enable_custom_integrations, hass_owner_user) -> None:
+    hass.config.internal_url = "http://192.0.2.1:8123"
+    assert await async_setup_component(hass, "http", {})
+    panel = await choose(hass, "panel")
+    await hass.config_entries.flow.async_configure(panel["flow_id"], {"panel": "House"})
+    assert (await choose(hass, "house"))["type"] is FlowResultType.CREATE_ENTRY
