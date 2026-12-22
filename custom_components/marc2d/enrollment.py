@@ -1,13 +1,14 @@
-"""One-time codes that a panel exchanges for its own access token."""
+"""One-time codes that a panel exchanges for its own access token, and a phone for its place."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from http import HTTPStatus
 import secrets
 import time
 from typing import Any
+import uuid
 
 from aiohttp import web
 
@@ -40,6 +41,10 @@ class Enrollment:
     expires_at: float
     user_id: str | None = None
     rejoining: str | None = None
+    # Only a phone's: its keys are set once it has used its code.
+    mobile_id: str | None = None
+    keys: dict[str, str] | None = None
+    components: list[str] = field(default_factory=list)
 
 
 class EnrollmentRegistry:
@@ -58,6 +63,22 @@ class EnrollmentRegistry:
         return enrollment
 
     @callback
+    def start_mobile(self, name: str) -> Enrollment:
+        enrollment = self.start(name)
+        enrollment.mobile_id = uuid.uuid4().hex
+        return enrollment
+
+    @callback
+    def redeem_mobile(
+        self, code: Any, keys: dict[str, str], components: list[str]
+    ) -> Enrollment | None:
+        enrollment = self._take(code, mobile=True) if isinstance(code, str) else None
+        if enrollment is not None:
+            enrollment.keys = keys
+            enrollment.components = components
+        return enrollment
+
+    @callback
     def is_open(self, enrollment: Enrollment) -> bool:
         return (
             self._open.get(enrollment.code) is enrollment
@@ -69,16 +90,26 @@ class EnrollmentRegistry:
         if self._open.get(enrollment.code) is enrollment:
             del self._open[enrollment.code]
 
-    async def redeem(self, code: str) -> tuple[Enrollment, str] | None:
-        # Taken out before any await: two simultaneous requests cannot both succeed.
+    def _take(self, code: str, mobile: bool) -> Enrollment | None:
+        """Each code opens only its own door: a phone's never gives a Home Assistant token."""
         enrollment = self._open.pop(code.strip().upper(), None)
-        if enrollment is None or time.monotonic() >= enrollment.expires_at:
+        if (
+            enrollment is None
+            or (enrollment.mobile_id is not None) != mobile
+            or time.monotonic() >= enrollment.expires_at
+        ):
             self._failures += 1
             if self._failures >= MAX_FAILURES:
                 self._open.clear()
                 self._failures = 0
             return None
         self._failures = 0
+        return enrollment
+
+    async def redeem(self, code: str) -> tuple[Enrollment, str] | None:
+        # Taken out before any await: two simultaneous requests cannot both succeed.
+        if (enrollment := self._take(code, mobile=False)) is None:
+            return None
 
         auth = self._hass.auth
         user = await self._panel_user(enrollment)

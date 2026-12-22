@@ -1,4 +1,4 @@
-"""marc2d: a wall panel that is added and configured from Home Assistant."""
+"""marc2d: wall panels and phones that are added and configured from Home Assistant."""
 
 from __future__ import annotations
 
@@ -22,8 +22,10 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.typing import ConfigType
 
-from .enrollment import DOMAIN, async_remove_user
+from .enrollment import DOMAIN, async_remove_user, get_registry
+from .house import is_panel
 from .media_player import STOP
+from .mobile import async_register_mobile
 from .panel_config import (
     CONF_ANSWERED_ELSEWHERE,
     CONF_CAMERAS,
@@ -89,6 +91,7 @@ PLATFORMS = [
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_register(hass)
+    async_register_mobile(hass, get_registry(hass))
     hass.services.async_register(DOMAIN, SERVICE_CALL, _call, schema=CALL_SCHEMA)
     hass.services.async_register(DOMAIN, SERVICE_HUNT, _hunt, schema=HUNT_SCHEMA)
     return True
@@ -96,7 +99,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 def _panel_entry(service: ServiceCall) -> ConfigEntry:
     entry = service.hass.config_entries.async_get_entry(service.data[ATTR_CONFIG_ENTRY_ID])
-    if entry is None or entry.domain != DOMAIN:
+    if entry is None or entry.domain != DOMAIN or not is_panel(entry):
         raise ServiceValidationError("No marc2d panel has that config_entry_id: choose a panel")
     return entry
 
@@ -138,6 +141,8 @@ def _call(service: ServiceCall) -> None:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    if not is_panel(entry):
+        return True
     # The unique IDs of the entities the platforms make: they decide what is on.
     entry.runtime_data = set()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -155,10 +160,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Remove the entities: the panel stays connected to its hub."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    return not is_panel(entry) or await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    if not is_panel(entry):
+        return
     remove_hub(hass, entry.entry_id)
     await async_remove_user(hass, entry.data[CONF_USER_ID])
 

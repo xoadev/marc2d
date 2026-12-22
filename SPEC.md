@@ -238,7 +238,7 @@ whatever alarm was active.
 - From its camera, **Talk** calls the intercom without the doorbell having been pressed.
 - Home network only. From outside, over Tailscale, the subnet router does SNAT and the
   intercom cannot reach the panel's `Contact`.
-- Outside this version: opening the door.
+- Outside this version: opening the door from a panel. A phone does it: see [Phones](#phones).
 
 ### Dahua VTO
 
@@ -571,6 +571,54 @@ marc2d does not require a broker or writing YAML. It requires HA 2026.10.
   reset or given away is out. A rejoin left unfinished removes nothing.
 - **Configuration:** a per-panel form in HA; see [Configuration](#configuration).
 - **Entities and doorbell:** see [Entities](#entities) and [Intercom](#intercom).
+
+## Phones
+
+The integration is for the devices of a house, and a wall panel is only one kind. A personal phone
+runs actions of the house, such as opening a gate, from anywhere and with a fingerprint. Any app
+that speaks what follows will do: nothing in Home Assistant depends on which one it is. A phone is
+not a panel: it has no kiosk, no entities and **no Home Assistant token**, because any token can run
+any action without a fingerprint.
+
+- **The house's actions** are defined once, in an entry of their own, and each phone chooses in its
+  options which ones it shows and in what order. Changing a door's sensor is done in one place, and
+  a new button needs no new version of the app.
+- **An action** has a name, an icon, what it runs (any sequence of Home Assistant, so a script that
+  already has its guards will do) and whether it asks for the fingerprint, which it does by default.
+  It can also have an entity that confirms it and the state it should reach. Then the phone is told
+  what the sensor saw and not only that the order was sent, and by default nothing runs if it is
+  already so: a second pulse may close a gate that is open. For the same reason, whoever presses
+  while it is still opening, from any phone, gets the answer of the first press.
+- **What reaches the phone** is each action's name, icon, whether it asks for the fingerprint and
+  its state in words, with its time. Never what it runs nor its entities.
+- **Enrollment:** the QR code, `marc2d://join`, carries Home Assistant's external URL, which has to
+  be `https`, and a code like a panel's: ten minutes, one use, and only for a phone. The phone
+  creates two P-256 keys that never leave it and sends their public halves to
+  `POST /api/marc2d/mobile/enroll`: `device`, and `biometric`, which only the fingerprint unlocks.
+  With them go its `components`, what the app knows how to show, today `buttons`: its options only
+  ask about those, and one Home Assistant does not know is ignored. Home Assistant trusts the app on
+  how it keeps them: whoever has the code could send any two keys.
+- **Orders:** the phone asks for a challenge with `GET /api/marc2d/mobile` and sends
+  `{payload, signature}` to the same address with `POST`, both in base64. The payload is JSON:
+  `mobile`, `challenge`, `key` (the one that signs), `order` and, to run one, `action`. The
+  signature is ECDSA with SHA-256 over the payload's bytes. `config` returns its buttons, and `run`
+  runs one.
+- **Home Assistant decides:** that the phone is still there, that the signature is good, that the
+  action is one of its own and that it came with the fingerprint's key if it asks for it.
+- **A challenge** lasts 30 seconds and is good for one order. The same order sent again gets the
+  first one's answer and runs nothing, so the app can repeat it over another route.
+- **How it ends:** `done`, `already`, `sent` (no sensor), `unconfirmed` (the sensor said nothing in
+  time) or `failed`. The answer comes as soon as the sensor confirms it, and within a minute at
+  most, even if the action goes on after that. Each one fires `marc2d_action`, with the phone, the
+  action and the result.
+- **What it cannot know:** once it has answered `unconfirmed` or `failed`, another press runs it
+  again, so the wait has to be longer than the door takes. If the sensor is unavailable it runs, not
+  to leave anyone outside, and its coming back confirms nothing. And a sequence that one of its own
+  conditions stops is `sent` like any other: only a sensor tells the difference.
+- **Removing the phone** in Home Assistant leaves it out at once.
+
+Later: the same orders over Bluetooth, through a panel near the door, for where there is neither
+coverage nor Wi-Fi; and talking to the panels and the intercoms from the phone.
 
 ## Decisions
 
