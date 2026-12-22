@@ -15,7 +15,7 @@ from homeassistant.config_entries import (
     ConfigSubentryFlow,
     SubentryFlowResult,
 )
-from homeassistant.const import CONF_ICON, CONF_NAME
+from homeassistant.const import CONF_ICON, CONF_NAME, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import (
     Context,
     Event,
@@ -124,8 +124,10 @@ async def async_run_action(hass: HomeAssistant, action: ConfigSubentry) -> str:
     @callback
     def changed(event: Event[EventStateChangedData]) -> None:
         old, new = event.data["old_state"], event.data["new_state"]
-        was_so = old is not None and old.state == expected
-        if new is not None and new.state == expected and not was_so:
+        # A sensor that comes back tells what already was, not what this action did.
+        if old is None or old.state in (expected, STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return
+        if new is not None and new.state == expected:
             confirmed.set()
 
     if entity_id and data[CONF_SKIP_IF_DONE] and hass.states.is_state(entity_id, expected):
@@ -137,7 +139,9 @@ async def async_run_action(hass: HomeAssistant, action: ConfigSubentry) -> str:
     try:
         async with asyncio.timeout(MAX_CONFIRM_SECONDS):
             await asyncio.wait({ran, seen}, return_when=asyncio.FIRST_COMPLETED)
-            if not confirmed.is_set() and not ran.result():
+            # Someone else may stop the script it runs, once it has sent its order.
+            stopped = ran.cancelled()
+            if not confirmed.is_set() and not stopped and not ran.result():
                 return RESULT_FAILED
             if not entity_id:
                 return RESULT_SENT

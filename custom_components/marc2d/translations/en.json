@@ -246,6 +246,7 @@
           "data_description": {
             "confirm_entity": "The door's sensor, or the lock itself. Without it, the phone only says that the order was sent.",
             "confirm_state": "As Home Assistant keeps it: on for a door sensor that is open, unlocked for a lock.",
+            "confirm_seconds": "Longer than it takes: once this passes without the sensor seeing it, pressing again runs it again.",
             "skip_if_done": "A second pulse may close a gate that is already open. Turn it off if the sensor cannot be trusted.",
             "biometric": "Home Assistant checks it: the phone cannot skip it."
           }
@@ -265,6 +266,7 @@
           "data_description": {
             "confirm_entity": "The door's sensor, or the lock itself. Without it, the phone only says that the order was sent.",
             "confirm_state": "As Home Assistant keeps it: on for a door sensor that is open, unlocked for a lock.",
+            "confirm_seconds": "Longer than it takes: once this passes without the sensor seeing it, pressing again runs it again.",
             "skip_if_done": "A second pulse may close a gate that is already open. Turn it off if the sensor cannot be trusted.",
             "biometric": "Home Assistant checks it: the phone cannot skip it."
           }

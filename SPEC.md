@@ -611,6 +611,10 @@ any action without a fingerprint.
   time) or `failed`. The answer comes as soon as the sensor confirms it, and within a minute at
   most, even if the action goes on after that. Each one fires `marc2d_action`, with the phone, the
   action and the result.
+- **What it cannot know:** once it has answered `unconfirmed` or `failed`, another press runs it
+  again, so the wait has to be longer than the door takes. If the sensor is unavailable it runs, not
+  to leave anyone outside, and its coming back confirms nothing. And a sequence that one of its own
+  conditions stops is `sent` like any other: only a sensor tells the difference.
 - **Removing the phone** in Home Assistant leaves it out at once.
 
 Later: the same orders over Bluetooth, through a panel near the door, for where there is neither

@@ -472,3 +472,28 @@ async def test_a_panel_may_have_any_name(hass, enable_custom_integrations, hass_
     panel = await choose(hass, "panel")
     await hass.config_entries.flow.async_configure(panel["flow_id"], {"panel": "House"})
     assert (await choose(hass, "house"))["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_a_stopped_script_still_gets_an_answer(hass, house, phone) -> None:
+    calls = gate(hass, opens=False)
+
+    async def stopped(_) -> None:
+        calls.append(_)
+        raise asyncio.CancelledError
+
+    hass.services.async_register("switch", "turn_on", stopped)
+    status, body = await phone.order("biometric", order="run", action=only_action(house))
+    assert (status, body["result"]) == (200, "unconfirmed")
+
+
+@pytest.mark.parametrize("lost", ["unavailable", "unknown", None])
+async def test_a_sensor_that_comes_back_confirms_nothing(hass, house, phone, lost) -> None:
+    gate(hass, opens=False)
+    if lost is None:
+        hass.states.async_remove(SENSOR)
+    else:
+        hass.states.async_set(SENSOR, lost)
+    press = hass.async_create_task(phone.order("biometric", order="run", action=only_action(house)))
+    await asyncio.sleep(0.2)
+    hass.states.async_set(SENSOR, "on")
+    assert (await press)[1]["result"] == "unconfirmed"
