@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from http import HTTPStatus
 import secrets
@@ -44,6 +44,7 @@ class Enrollment:
     # Only a phone's: its keys are set once it has used its code.
     mobile_id: str | None = None
     keys: dict[str, str] | None = None
+    components: list[str] = field(default_factory=list)
 
 
 class EnrollmentRegistry:
@@ -68,10 +69,13 @@ class EnrollmentRegistry:
         return enrollment
 
     @callback
-    def redeem_mobile(self, code: Any, keys: dict[str, str]) -> Enrollment | None:
+    def redeem_mobile(
+        self, code: Any, keys: dict[str, str], components: list[str]
+    ) -> Enrollment | None:
         enrollment = self._take(code, mobile=True) if isinstance(code, str) else None
         if enrollment is not None:
             enrollment.keys = keys
+            enrollment.components = components
         return enrollment
 
     @callback

@@ -22,7 +22,7 @@
       },
       "scan_mobile": {
         "title": "Scan this code on the phone",
-        "description": "On the phone, open anel and scan this code. If it cannot read it, type the address `{url}` and the code `{code}`. The code is valid for 10 minutes and works once. Press Submit when the phone says it is waiting. Then choose its buttons in its settings."
+        "description": "On the phone, open its app and scan this code. If it cannot read it, type the address `{url}` and the code `{code}`. The code is valid for 10 minutes and works once. Press Submit when the phone says it is waiting. Then choose its buttons in its settings."
       }
     },
     "error": {
@@ -171,7 +171,8 @@
       "invalid_number": "One of the numbers is not a phone number: use digits, *, # and a leading +."
     },
     "abort": {
-      "no_actions": "The house has no actions yet: add the house's actions first, and an action in it."
+      "no_actions": "The house has no actions yet: add the house's actions first, and an action in it.",
+      "no_components": "This phone's app shows nothing that is configured here."
     }
   },
   "selector": {

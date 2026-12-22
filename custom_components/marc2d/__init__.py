@@ -1,4 +1,4 @@
-"""marc2d: a wall panel that is added and configured from Home Assistant."""
+"""marc2d: wall panels and phones that are added and configured from Home Assistant."""
 
 from __future__ import annotations
 

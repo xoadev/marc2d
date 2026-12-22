@@ -32,7 +32,7 @@ from .house import (
     ActionFlow,
     is_panel,
 )
-from .mobile import CONF_KEYS, CONF_MOBILE_ID, MobileOptionsFlow
+from .mobile import CONF_COMPONENTS, CONF_KEYS, CONF_MOBILE_ID, MobileOptionsFlow
 from .options_flow import Marc2dOptionsFlow
 from .websocket import CONF_USER_ID
 
@@ -114,6 +114,7 @@ class Marc2dConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_KIND: KIND_MOBILE,
                     CONF_MOBILE_ID: enrollment.mobile_id,
                     CONF_KEYS: enrollment.keys,
+                    CONF_COMPONENTS: enrollment.components,
                 },
             )
         if enrollment is None or not registry.is_open(enrollment):
@@ -123,7 +124,7 @@ class Marc2dConfigFlow(ConfigFlow, domain=DOMAIN):
         payload = urlencode({"url": self._url, "code": enrollment.code})
         return self._show_qr(
             "scan_mobile",
-            f"anel://join?{payload}",
+            f"marc2d://join?{payload}",
             enrollment.code,
             {"base": "not_scanned"} if user_input is not None else {},
         )

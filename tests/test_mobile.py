@@ -51,10 +51,12 @@ class Phone:
         self.client = client
         self.keys = {name: ec.generate_private_key(ec.SECP256R1()) for name in DEVICE_KEYS}
         self.mobile = ""
+        self.components = ["buttons", "something newer"]
 
     async def join(self, code: str) -> int:
         keys = {name: public(key) for name, key in self.keys.items()}
-        response = await self.client.post(ENROLL_URL, json={"code": code, **keys})
+        body = {"code": code, "components": self.components, **keys}
+        response = await self.client.post(ENROLL_URL, json=body)
         self.mobile = (await response.json()).get("mobile", "")
         return response.status
 
@@ -257,7 +259,7 @@ async def test_the_code_works_once_and_only_for_a_phone(hass, house, hass_client
     result = await start_mobile(hass)
     code = result["description_placeholders"]["code"]
     data = result["data_schema"].schema["qr"].config["data"]
-    assert data == f"anel://join?url=https%3A%2F%2Fhome.example.com&code={code}"
+    assert data == f"marc2d://join?url=https%3A%2F%2Fhome.example.com&code={code}"
 
     waiting = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert waiting["errors"] == {"base": "not_scanned"}
@@ -277,6 +279,21 @@ async def test_wrong_codes_close_the_open_ones(hass, house, hass_client_no_auth)
     for _ in range(MAX_FAILURES):
         assert await phone.join("WRONG") == 401
     assert await phone.join(code) == 401
+
+
+async def test_an_app_without_buttons_is_not_asked_about_them(
+    hass, house, hass_client_no_auth
+) -> None:
+    phone = Phone(await hass_client_no_auth())
+    phone.components = [1]
+    code = (await start_mobile(hass, "Odd"))["description_placeholders"]["code"]
+    assert await phone.join(code) == 400
+    phone.components = []
+    result = await start_mobile(hass)
+    await phone.join(result["description_placeholders"]["code"])
+    created = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    options = await hass.config_entries.options.async_init(created["result"].entry_id)
+    assert options["reason"] == "no_components"
 
 
 async def test_the_two_keys_must_be_different(hass, house, hass_client_no_auth) -> None:

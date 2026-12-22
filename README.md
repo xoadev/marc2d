@@ -34,6 +34,13 @@ At the door:
   speaker. It calls the contacts you list in Home Assistant, from its menu or from an automation,
   and names their calls.
 
+On your own phone:
+
+- **Buttons for the house**, such as opening the gate, with your fingerprint and the state the
+  door's sensor sees. You define them once in Home Assistant and choose which ones each phone shows.
+  The integration is ready for any app that speaks its [protocol](SPEC.md#phones); this repository
+  has none.
+
 For Home Assistant:
 
 - **Sensors:** light, presence guessed from the light, battery, temperature, charging and Wi-Fi.

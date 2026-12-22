@@ -1,4 +1,6 @@
-"""The phones: each order comes signed with a key that never leaves the phone.
+"""The phones, with any app that speaks this: SPEC.md, Phones.
+
+Each order comes signed with a key that never leaves the phone.
 
 A phone holds no Home Assistant token: whoever took one could run any action without a fingerprint.
 """
@@ -52,6 +54,9 @@ CONF_ACTIONS = "actions"
 KEY_DEVICE = "device"
 KEY_BIOMETRIC = "biometric"
 CONF_KEYS = "keys"
+CONF_COMPONENTS = "components"
+# What an app can say it shows, and so what its phone is asked about here. An app may know more.
+COMPONENT_BUTTONS = "buttons"
 
 EVENT_ACTION = f"{DOMAIN}_action"
 CHALLENGE_LIFETIME = 30.0
@@ -238,7 +243,10 @@ class MobileEnrollView(HomeAssistantView):
             keys = {name: body.get(name) for name in (KEY_DEVICE, KEY_BIOMETRIC)}
             if len({_public_key(key).public_numbers() for key in keys.values()}) != len(keys):
                 raise Refused("same_key", HTTPStatus.BAD_REQUEST)
-            enrollment = self._registry.redeem_mobile(body.get("code"), keys)
+            components = body.get("components")
+            if not isinstance(components, list) or not all(isinstance(c, str) for c in components):
+                raise Refused("malformed", HTTPStatus.BAD_REQUEST)
+            enrollment = self._registry.redeem_mobile(body.get("code"), keys, components)
         except Refused as err:
             return self.json({"refused": err.reason}, err.status)
         if enrollment is None:
@@ -263,6 +271,8 @@ class MobileOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(data=user_input)
+        if COMPONENT_BUTTONS not in self.config_entry.data[CONF_COMPONENTS]:
+            return self.async_abort(reason="no_components")
         actions = house_actions(self.hass)
         if not actions:
             return self.async_abort(reason="no_actions")

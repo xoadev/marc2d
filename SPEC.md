@@ -574,10 +574,11 @@ marc2d does not require a broker or writing YAML. It requires HA 2026.10.
 
 ## Phones
 
-A phone, with the `anel` app, runs actions of the house, such as opening a gate, from anywhere and
-with a fingerprint. It is added in the same integration, but it is not a panel: it has no kiosk, no
-entities and **no Home Assistant token**, because any token can run any action without a
-fingerprint.
+The integration is for the devices of a house, and a wall panel is only one kind. A personal phone
+runs actions of the house, such as opening a gate, from anywhere and with a fingerprint. Any app
+that speaks what follows will do: nothing in Home Assistant depends on which one it is. A phone is
+not a panel: it has no kiosk, no entities and **no Home Assistant token**, because any token can run
+any action without a fingerprint.
 
 - **The house's actions** are defined once, in an entry of their own, and each phone chooses in its
   options which ones it shows and in what order. Changing a door's sensor is done in one place, and
@@ -589,11 +590,13 @@ fingerprint.
   already so: a second pulse may close a gate that is open.
 - **What reaches the phone** is each action's name, icon, whether it asks for the fingerprint and
   its state in words, with its time. Never what it runs nor its entities.
-- **Enrollment:** the QR code carries Home Assistant's external URL, which has to be `https`, and a
-  code like a panel's: ten minutes, one use, and only for a phone. The phone creates two P-256 keys
-  that never leave it and sends their public halves to `POST /api/marc2d/mobile/enroll`: `device`,
-  and `biometric`, which only the fingerprint unlocks. Home Assistant trusts the app on how it keeps
-  them: whoever has the code could send any two keys.
+- **Enrollment:** the QR code, `marc2d://join`, carries Home Assistant's external URL, which has to
+  be `https`, and a code like a panel's: ten minutes, one use, and only for a phone. The phone
+  creates two P-256 keys that never leave it and sends their public halves to
+  `POST /api/marc2d/mobile/enroll`: `device`, and `biometric`, which only the fingerprint unlocks.
+  With them go its `components`, what the app knows how to show, today `buttons`: its options only
+  ask about those, and one Home Assistant does not know is ignored. Home Assistant trusts the app on
+  how it keeps them: whoever has the code could send any two keys.
 - **Orders:** the phone asks for a challenge with `GET /api/marc2d/mobile` and sends
   `{payload, signature}` to the same address with `POST`, both in base64. The payload is JSON:
   `mobile`, `challenge`, `key` (the one that signs), `order` and, to run one, `action`. The
